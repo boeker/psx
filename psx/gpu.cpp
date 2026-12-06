@@ -785,40 +785,37 @@ const GPU::Command GPU::gp0Commands[] = {
     &GPU::GP0TexturedRectangle16x16SemiTransparentTextureBlending,
     &GPU::GP0TexturedRectangle16x16SemiTransparentRawTexture,
     // 0x80
-    &GPU::GP0CopyRectangle,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
     // 0x90
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
+    &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
     // 0xA0
-    &GPU::GP0CopyRectangleToVRAM,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
     // 0xB0
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
+    &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM, &GPU::GP0CopyRectangleToVRAM,
     // 0xC0
-    &GPU::GP0CopyRectangleVRAMToCPU,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
     // 0xD0
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
+    &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU, &GPU::GP0CopyRectangleVRAMToCPU,
     // 0xE0
-    &GPU::GP0Unknown,
+    &GPU::GP0NOP,
     // 0xE1
     &GPU::GP0DrawModeSetting,
     // 0xE2
@@ -831,9 +828,9 @@ const GPU::Command GPU::gp0Commands[] = {
     &GPU::GP0SetDrawingOffset,
     // 0xE6
     &GPU::GP0MaskBitSetting,
-    &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0NOP,
+    &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
+    &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
     // 0xF0
     &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
     &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
@@ -859,17 +856,17 @@ const uint8_t GPU::gp0ParameterNumbers[] = {
     // 0x70
     1, 0, 1, 0, 2, 2, 2, 2, 1, 0, 1, 0, 2, 2, 2, 2,
     // 0x80
-    3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
     // 0x90
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
     // 0xA0
-    2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     // 0xB0
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     // 0xC0
-    2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     // 0xD0
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     // 0xE0
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     // 0xF0
