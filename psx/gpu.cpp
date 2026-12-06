@@ -675,7 +675,7 @@ const GPU::Command GPU::gp0Commands[] = {
     // 0x18
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
     // 0x1C
-    &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0Unknown,
+    &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0IRQ1,
     // 0x20
     &GPU::GP0MonochromeThreePointPolygonOpaque,
     &GPU::GP0MonochromeThreePointPolygonOpaque,
@@ -907,6 +907,12 @@ void GPU::GP0FillRectangleInVRAM() {
 
 void GPU::GP0Mystery() {
     LOGL_GPU(LogLevel::INFO, "GP0 - Mystery");
+}
+
+void GPU::GP0IRQ1() {
+    LOGL_GPU(LogLevel::INFO, "GP0 - IRQ1");
+    gpuStatusRegister |= (1 << GPUSTAT_IRQ);
+    bus->interrupts.notifyAboutInterrupt(INTERRUPT_BIT_GPU);
 }
 
 void GPU::GP0MonochromeThreePointPolygonOpaque() {
