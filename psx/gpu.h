@@ -100,7 +100,8 @@ private:
     enum State {
         IDLE,
         EXECUTING_CP0,
-        WAITING_FOR_GP0_PARAMS,
+        WAITING_FOR_FIXED_GP0_PARAMS,
+        WAITING_FOR_DYNAMIC_GP0_PARAMS,
         TRANSFER_TO_VRAM,
         TRANSFER_TO_CPU
     };

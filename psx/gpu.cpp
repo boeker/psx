@@ -155,24 +155,41 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
 
                     gp0Parameters.clear();
                     neededParams = gp0ParameterNumbers[gp0Command];
-                    state = WAITING_FOR_GP0_PARAMS;
+
+                    if ((gp0Command & 0xE0) == 0x40) { // Starts with bits 010? Line command!
+                        state = WAITING_FOR_DYNAMIC_GP0_PARAMS;
+
+                    } else {
+                        state = WAITING_FOR_FIXED_GP0_PARAMS;
+                    }
 
                 } else {
                     return;
                 }
                 break;
 
-            case State::WAITING_FOR_GP0_PARAMS:
-                while ((neededParams != 42 && gp0Parameters.size() < neededParams && !queue.isEmpty())
-                        || (neededParams == 42 && !queue.isEmpty())) { // 42 neededParams means that we wait for 0x5555'5555
+            case State::WAITING_FOR_FIXED_GP0_PARAMS:
+                while (gp0Parameters.size() < neededParams && !queue.isEmpty()) {
                     gp0Parameters.push_back(queue.pop());
+                }
+                if (gp0Parameters.size() == neededParams) {
+                    state = EXECUTING_CP0;
 
-                    if (neededParams == 42 && gp0Parameters.back() == 0x5555'5555) {
-                        continue;
+                } else {
+                    return;
+                }
+                break;
+
+            case State::WAITING_FOR_DYNAMIC_GP0_PARAMS:
+                while (!queue.isEmpty()) {
+                    gp0Parameters.push_back(queue.pop());
+                    if (gp0Parameters.back() == 0x5555'5555
+                        || gp0Parameters.back() == 0x5000'5000) {
+                        break;
                     }
                 }
-                if ((neededParams != 42 && gp0Parameters.size() == neededParams)
-                    || (neededParams == 42 && !gp0Parameters.empty() && gp0Parameters.back() == 0x5555'5555)) {
+                if (!gp0Parameters.empty() && (gp0Parameters.back() == 0x5555'5555
+                                               || gp0Parameters.back() == 0x5000'5000)) {
                     state = EXECUTING_CP0;
 
                 } else {
@@ -205,6 +222,9 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                 // 2: ignored
                 // 1: 0 = opaque, 1 = semi-transparent
                 // 0: ignored
+                // Note: Poly-lines do not have a fixed number of arguments,
+                // they stop when receiving the termination code 0x55555555
+                // (or 0x50005000 in some cases?)
 
                 // Rectangle commands:
                 // 7: 0
