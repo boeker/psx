@@ -183,6 +183,38 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
             case State::EXECUTING_CP0:
                 state = State::IDLE;
                 (this->*gp0Commands[gp0Command])();
+                // Polygon commands:
+                // 7: 0
+                // 6: 0
+                // 5: 1
+                // 4: 0 = no shading, 1 = shading
+                // 3: 0 = three points, 1 = four points
+                // 2: 0 = no texture, 1 = texture
+                // 1: 0 = opaque, 1 = semi-transparent
+                // 0: 0 = texture-blending if present, 1 = raw texture
+                // Unexpected combinations:
+                // - no texture + raw texture: raw texture makes no sense, should be texture-blending if present
+                // - texture + raw texture + shading: shading makes no sense, command has useless color parameters for shading that are not used
+
+                // Line commands:
+                // 7: 0
+                // 6: 1
+                // 5: 0
+                // 4: 0 = no shading, 1 = shading
+                // 3: 0 = line, 1 = poly-line
+                // 2: ignored
+                // 1: 0 = opaque, 1 = semi-transparent
+                // 0: ignored
+
+                // Rectangle commands:
+                // 7: 0
+                // 6: 1
+                // 5: 1
+                // 4: \ size:
+                // 3: / variable, 1x1, 8x8, 16x16
+                // 2: 0 = no texture, 1 = texture
+                // 1: 0 = opaque, 1 = semi-transparent
+                // 0: 0 = texture-blending if present, 1 = raw texture
                 break;
 
             case State::TRANSFER_TO_CPU:
