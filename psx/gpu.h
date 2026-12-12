@@ -230,6 +230,9 @@ private:
     void GP0Mystery();
     // 0x1F
     void GP0IRQ1();
+
+    void GP0Polygon();
+
     // 0x20
     void GP0MonochromeThreePointPolygonOpaque();
     // 0x21 Same as 0x20?

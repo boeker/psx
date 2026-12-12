@@ -677,45 +677,21 @@ const GPU::Command GPU::gp0Commands[] = {
     // 0x1C
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0IRQ1,
     // 0x20
-    &GPU::GP0MonochromeThreePointPolygonOpaque,
-    &GPU::GP0MonochromeThreePointPolygonOpaque,
-    &GPU::GP0MonochromeThreePointPolygonSemiTransparent,
-    &GPU::GP0MonochromeThreePointPolygonSemiTransparent,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x24
-    &GPU::GP0TexturedThreePointPolygonOpaqueTextureBlending,
-    &GPU::GP0TexturedThreePointPolygonOpaqueRawTexture,
-    &GPU::GP0TexturedThreePointPolygonSemiTransparentTextureBlending,
-    &GPU::GP0TexturedThreePointPolygonSemiTransparentRawTexture,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x28
-    &GPU::GP0MonochromeFourPointPolygonOpaque,
-    &GPU::GP0MonochromeFourPointPolygonOpaque,
-    &GPU::GP0MonochromeFourPointPolygonSemiTransparent,
-    &GPU::GP0MonochromeFourPointPolygonSemiTransparent,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x2C
-    &GPU::GP0TexturedFourPointPolygonOpaqueTextureBlending,
-    &GPU::GP0TexturedFourPointPolygonOpaqueRawTexture,
-    &GPU::GP0TexturedFourPointPolygonSemiTransparentTextureBlending,
-    &GPU::GP0TexturedFourPointPolygonSemiTransparentRawTexture,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x30
-    &GPU::GP0ShadedThreePointPolygonOpaque,
-    &GPU::GP0ShadedThreePointPolygonOpaque,
-    &GPU::GP0ShadedThreePointPolygonSemiTransparent,
-    &GPU::GP0ShadedThreePointPolygonSemiTransparent,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x34
-    &GPU::GP0ShadedTexturedThreePointPolygonOpaqueTextureBlending,
-    &GPU::GP0ShadedTexturedThreePointPolygonOpaqueTextureBlending,
-    &GPU::GP0ShadedTexturedThreePointPolygonSemiTransparentTextureBlending,
-    &GPU::GP0ShadedTexturedThreePointPolygonSemiTransparentTextureBlending,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x38
-    &GPU::GP0ShadedFourPointPolygonOpaque,
-    &GPU::GP0ShadedFourPointPolygonOpaque,
-    &GPU::GP0ShadedFourPointPolygonSemiTransparent,
-    &GPU::GP0ShadedFourPointPolygonSemiTransparent,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x3C
-    &GPU::GP0ShadedTexturedFourPointPolygonOpaqueTextureBlending,
-    &GPU::GP0ShadedTexturedFourPointPolygonOpaqueTextureBlending,
-    &GPU::GP0ShadedTexturedFourPointPolygonSemiTransparentTextureBlending,
-    &GPU::GP0ShadedTexturedFourPointPolygonSemiTransparentTextureBlending,
+    &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x40
     &GPU::GP0MonochromeLineOpaque,
     &GPU::GP0MonochromeLineOpaque,
@@ -913,6 +889,103 @@ void GPU::GP0IRQ1() {
     LOGL_GPU(LogLevel::INFO, "GP0 - IRQ1");
     gpuStatusRegister |= (1 << GPUSTAT_IRQ);
     bus->interrupts.notifyAboutInterrupt(INTERRUPT_BIT_GPU);
+}
+
+void GPU::GP0Polygon() {
+    // Polygon commands:
+    // 7: 0
+    // 6: 0
+    // 5: 1
+    // 4: 0 = no shading, 1 = shading
+    // 3: 0 = three points, 1 = four points
+    // 2: 0 = no texture, 1 = texture
+    // 1: 0 = opaque, 1 = semi-transparent
+    // 0: 0 = texture-blending if present, 1 = raw texture
+    // Unexpected combinations:
+    // - no texture + raw texture: raw texture makes no sense, should be texture-blending if present
+    // - texture + raw texture + shading: shading makes no sense, command has useless color parameters for shading that are not used
+
+    bool shading = gp0Command & 0x10;
+    bool four_points = gp0Command & 0x08;
+    bool texture = gp0Command & 0x04;
+    bool semi_transparent = gp0Command & 0x02;
+    bool raw_texture = gp0Command & 0x01;
+
+    std::vector<Color> colors;
+    std::vector<Vertex> vertices;
+    std::vector<TextureCoordinate> texture_coordinates;
+    uint16_t palette = 0;
+    uint16_t texpage = 0;
+
+    colors.emplace_back(gp0);
+    for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
+        vertices.emplace_back(gp0Parameters[t]);
+
+        if (texture) {
+            texture_coordinates.emplace_back(gp0Parameters[++t] & 0xFFFF);
+            if (texture_coordinates.size() == 1) {
+                palette = gp0Parameters[t] >> 16;
+            } else if (texture_coordinates.size() == 2) {
+                texpage = gp0Parameters[t] >> 16;
+            }
+        }
+
+        if (shading) {
+            colors.emplace_back(gp0Parameters[++t]);
+        }
+    }
+
+    LOGL_GPU(LogLevel::TRACE, "GP0 - Polygon({}, {}, {}, {}, {})",
+                              shading ? "shaded" : "unshaded",
+                              four_points ? 4 : 3,
+                              texture ? "textured" : "untextured",
+                              semi_transparent ? "semi-transparent" : "opaque",
+                              raw_texture ? "raw texture" : "texture blending");
+
+    // TODO Texture-blending
+    // TODO Semi-transparency
+    // TODO Shading + textured
+
+    if (texture) {
+        TexturedTriangle t(colors[0], vertices[0], texture_coordinates[0],
+                                      vertices[1], texture_coordinates[1],
+                                      vertices[2], texture_coordinates[2],
+                                      texpage, palette);
+        renderer->drawTexturedTriangle(t);
+
+        if (four_points) {
+            TexturedTriangle t2(colors[0], vertices[1], texture_coordinates[1],
+                                           vertices[2], texture_coordinates[2],
+                                           vertices[3], texture_coordinates[3],
+                                           texpage, palette);
+            renderer->drawTexturedTriangle(t2);
+        }
+
+    } else if (shading) {
+        Triangle t(vertices[0], colors[0],
+                   vertices[1], colors[1],
+                   vertices[2], colors[2]);
+        renderer->drawTriangle(t);
+
+        if (four_points) {
+            Triangle t2(vertices[1], colors[1],
+                        vertices[2], colors[2],
+                        vertices[3], colors[3]);
+            renderer->drawTriangle(t2);
+        }
+    } else {
+        Triangle t(vertices[0], colors[0],
+                   vertices[1], colors[0],
+                   vertices[2], colors[0]);
+        renderer->drawTriangle(t);
+
+        if (four_points) {
+            Triangle t2(vertices[1], colors[0],
+                        vertices[2], colors[0],
+                        vertices[3], colors[0]);
+            renderer->drawTriangle(t2);
+        }
+    }
 }
 
 void GPU::GP0MonochromeThreePointPolygonOpaque() {
