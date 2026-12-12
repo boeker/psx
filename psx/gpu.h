@@ -232,28 +232,8 @@ private:
     void GP0IRQ1();
     // 0x20 - 0x3F
     void GP0Polygon();
-    // 0x40
-    void GP0MonochromeLineOpaque();
-    // 0x41 Same as 0x40?
-    // 0x42
-    void GP0MonochromeLineSemiTransparent();
-    // 0x43 Same as 0x42?
-    // 0x48
-    void GP0MonochromePolyLineOpaque();
-    // 0x4A
-    void GP0MonochromePolyLineSemiTransparent();
-    // 0x50 - 0x5F
+    // 0x40 - 0x5F
     void GP0Line();
-    // 0x50
-    void GP0ShadedLineOpaque();
-    // 0x51 Same as 0x50?
-    // 0x52
-    void GP0ShadedLineSemiTransparent();
-    // 0x53 Same as 0x52?
-    // 0x58
-    void GP0ShadedPolyLineOpaque();
-    // 0x5A
-    void GP0ShadedPolyLineSemiTransparent();
     // 0x60 - 0x7F
     void GP0Rectangle();
     // 0x80
