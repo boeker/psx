@@ -190,6 +190,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                 }
                 if (!gp0Parameters.empty() && (gp0Parameters.back() == 0x5555'5555
                                                || gp0Parameters.back() == 0x5000'5000)) {
+                    gp0Parameters.pop_back();
                     state = EXECUTING_CP0;
 
                 } else {
@@ -907,8 +908,10 @@ void GPU::GP0Line() {
     // 1: 0 = opaque, 1 = semi-transparent
     // 0: ignored
     // Note: Poly-lines do not have a fixed number of arguments,
-    // they stop when receiving the termination code 0x55555555
-    // (or 0x50005000 in some cases?)
+    // they stop when receiving the termination code 0x5555'5555
+    // (or 0x5000'5000 in some cases?)
+    // This termination code is already removed from gp0Parameters when
+    // this method is called
 
 
     bool shading = gp0Command & 0x10;
@@ -925,11 +928,6 @@ void GPU::GP0Line() {
 
     colors.emplace_back(gp0);
     for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
-        if (gp0Parameters[t] == 0x5555'5555) {
-            // TODO Just don't add the end marker
-            break;
-        }
-
         vertices.emplace_back(gp0Parameters[t]);
 
         if (shading) {
