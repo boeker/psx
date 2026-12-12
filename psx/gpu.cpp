@@ -721,45 +721,21 @@ const GPU::Command GPU::gp0Commands[] = {
     // 0x5C
     &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
     // 0x60
-    &GPU::GP0MonochromeRectangleVariableSizeOpaque,
-    &GPU::GP0MonochromeRectangleVariableSizeOpaque,
-    &GPU::GP0MonochromeRectangleVariableSizeSemiTransparent,
-    &GPU::GP0MonochromeRectangleVariableSizeSemiTransparent,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x64
-    &GPU::GP0TexturedRectangleVariableSizeOpaqueTextureBlending,
-    &GPU::GP0TexturedRectangleVariableSizeOpaqueRawTexture,
-    &GPU::GP0TexturedRectangleVariableSizeSemiTransparentTextureBlending,
-    &GPU::GP0TexturedRectangleVariableSizeSemiTransparentRawTexture,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x68
-    &GPU::GP0MonochromeRectangleDotOpaque,
-    &GPU::GP0Unknown,
-    &GPU::GP0MonochromeRectangleDotSemiTransparent,
-    &GPU::GP0Unknown,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x6C
-    &GPU::GP0TexturedRectangle1x1OpaqueTextureBlending,
-    &GPU::GP0TexturedRectangle1x1OpaqueRawTexture,
-    &GPU::GP0TexturedRectangle1x1SemiTransparentTextureBlending,
-    &GPU::GP0TexturedRectangle1x1SemiTransparentRawTexture,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x70
-    &GPU::GP0MonochromeRectangle8x8Opaque,
-    &GPU::GP0Unknown,
-    &GPU::GP0MonochromeRectangle8x8SemiTransparent,
-    &GPU::GP0Unknown,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x74
-    &GPU::GP0TexturedRectangle8x8OpaqueTextureBlending,
-    &GPU::GP0TexturedRectangle8x8OpaqueRawTexture,
-    &GPU::GP0TexturedRectangle8x8SemiTransparentTextureBlending,
-    &GPU::GP0TexturedRectangle8x8SemiTransparentRawTexture,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x78
-    &GPU::GP0MonochromeRectangle16x16Opaque,
-    &GPU::GP0Unknown,
-    &GPU::GP0MonochromeRectangle16x16SemiTransparent,
-    &GPU::GP0Unknown,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x7C
-    &GPU::GP0TexturedRectangle16x16OpaqueTextureBlending,
-    &GPU::GP0TexturedRectangle16x16OpaqueRawTexture,
-    &GPU::GP0TexturedRectangle16x16SemiTransparentTextureBlending,
-    &GPU::GP0TexturedRectangle16x16SemiTransparentRawTexture,
+    &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x80
     &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
     &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
@@ -1141,6 +1117,65 @@ void GPU::GP0ShadedPolyLineSemiTransparent() {
     for (uint32_t i = 0; i + 1 < cs.size(); ++i) {
         Triangle t(vs[i], cs[i], vs[i+1], cs[i+1], vs[i+1], cs[i+1]);
         renderer->drawTriangle(t);
+    }
+}
+
+void GPU::GP0Rectangle() {
+    // Rectangle commands:
+    // 7: 0
+    // 6: 1
+    // 5: 1
+    // 4: \ size:
+    // 3: / variable, 1x1, 8x8, 16x16
+    // 2: 0 = no texture, 1 = texture
+    // 1: 0 = opaque, 1 = semi-transparent
+    // 0: 0 = texture-blending if present, 1 = raw texture
+
+    uint8_t size = (gp0Command & 0x18) >> 3;
+    bool texture = gp0Command & 0x04;
+    bool semi_transparent = gp0Command & 0x02;
+    bool raw_texture = gp0Command & 0x01;
+
+    LOGL_GPU(LogLevel::TRACE, "GP0 - Rectangle({}, {}, {}, {})",
+                              size,
+                              texture ? "textured" : "untextured",
+                              semi_transparent ? "semi-transparent" : "opaque",
+                              raw_texture ? "raw texture" : "texture blending");
+
+    Color c(gp0);
+    uint16_t width = (size == 0) ? (gp0Parameters[texture ? 2 : 1] & 0xFFFF)
+                                 : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
+    uint16_t height = (size == 0) ? (gp0Parameters[texture ? 2 : 1] >> 16)
+                                  : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
+
+    Vertex v1(gp0Parameters[0]); // upper-left edge
+    Vertex v2(v1.x + width, v1.y);
+    Vertex v3(v1.x, v1.y + height);
+    Vertex v4(v1.x + width, v1.y + height);
+
+    // Handle semi-transparency and texture blending
+    if (texture) {
+        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
+        uint16_t palette = gp0Parameters[1] >> 16;
+
+        // TODO Handle texture coordinates larger than 255 (repeat instead of stretch)
+        TextureCoordinate tc1(gp0Parameters[1] & 0xFFFF);
+        TextureCoordinate tc2(tc1.x + width, tc1.y);
+        TextureCoordinate tc3(tc1.x, tc1.y + height);
+        TextureCoordinate tc4(tc1.x + width, tc1.y + height);
+
+        TexturedTriangle t(c, v1, tc1, v2, tc2, v3, tc3, texpage, palette);
+        TexturedTriangle t2(c, v2, tc2, v3, tc3, v4, tc4, texpage, palette);
+
+        renderer->drawTexturedTriangle(t);
+        renderer->drawTexturedTriangle(t2);
+
+    } else {
+        Triangle t(v1, c, v2, c, v3, c);
+        Triangle t2(v2, c, v3, c, v4, c);
+
+        renderer->drawTriangle(t);
+        renderer->drawTriangle(t2);
     }
 }
 

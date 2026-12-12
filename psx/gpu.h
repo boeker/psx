@@ -252,6 +252,8 @@ private:
     void GP0ShadedPolyLineOpaque();
     // 0x5A
     void GP0ShadedPolyLineSemiTransparent();
+    // 0x60 - 0x7F
+    void GP0Rectangle();
     // 0x60
     void GP0MonochromeRectangleVariableSizeOpaque();
     // 0x61 Same as 0x60?
