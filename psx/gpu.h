@@ -242,6 +242,8 @@ private:
     void GP0MonochromePolyLineOpaque();
     // 0x4A
     void GP0MonochromePolyLineSemiTransparent();
+    // 0x50 - 0x5F
+    void GP0Line();
     // 0x50
     void GP0ShadedLineOpaque();
     // 0x51 Same as 0x50?

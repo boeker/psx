@@ -693,33 +693,21 @@ const GPU::Command GPU::gp0Commands[] = {
     // 0x3C
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x40
-    &GPU::GP0MonochromeLineOpaque,
-    &GPU::GP0MonochromeLineOpaque,
-    &GPU::GP0MonochromeLineSemiTransparent,
-    &GPU::GP0MonochromeLineSemiTransparent,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x44
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x48
-    &GPU::GP0MonochromePolyLineOpaque,
-    &GPU::GP0Unknown,
-    &GPU::GP0MonochromePolyLineSemiTransparent,
-    &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x4C
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x50
-    &GPU::GP0ShadedLineOpaque,
-    &GPU::GP0ShadedLineOpaque,
-    &GPU::GP0ShadedLineSemiTransparent,
-    &GPU::GP0ShadedLineSemiTransparent,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x54
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x58
-    &GPU::GP0ShadedPolyLineOpaque,
-    &GPU::GP0Unknown,
-    &GPU::GP0ShadedPolyLineSemiTransparent,
-    &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x5C
-    &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
+    &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x60
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x64
@@ -961,6 +949,58 @@ void GPU::GP0Polygon() {
                         vertices[3], colors[0]);
             renderer->drawTriangle(t2);
         }
+    }
+}
+
+void GPU::GP0Line() {
+    // Line commands:
+    // 7: 0
+    // 6: 1
+    // 5: 0
+    // 4: 0 = no shading, 1 = shading
+    // 3: 0 = line, 1 = poly-line
+    // 2: ignored
+    // 1: 0 = opaque, 1 = semi-transparent
+    // 0: ignored
+    // Note: Poly-lines do not have a fixed number of arguments,
+    // they stop when receiving the termination code 0x55555555
+    // (or 0x50005000 in some cases?)
+
+
+    bool shading = gp0Command & 0x10;
+    bool poly_line = gp0Command & 0x08;
+    bool semi_transparent = gp0Command & 0x02;
+
+    LOGL_GPU(LogLevel::TRACE, "GP0 - Line({}, {}, {})",
+                              shading ? "shaded" : "unshaded",
+                              poly_line ? "poly-line" : "line",
+                              semi_transparent ? "semi-transparent" : "opaque");
+
+    std::vector<Color> colors;
+    std::vector<Vertex> vertices;
+
+    colors.emplace_back(gp0);
+    for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
+        if (gp0Parameters[t] == 0x5555'5555) {
+            // TODO Just don't add the end marker
+            break;
+        }
+
+        vertices.emplace_back(gp0Parameters[t]);
+
+        if (shading) {
+            colors.emplace_back(gp0Parameters[++t]);
+        }
+    }
+
+    for (uint32_t i = 0; i + 1 < colors.size(); ++i) {
+        const Vertex& from = vertices[i];
+        const Vertex& to = vertices[i + 1];
+        const Color& from_color = colors[shading ? i : 0];
+        const Color& to_color = colors[shading ? (i + 1) : 0];
+
+        Triangle t(from, from_color, to, to_color, to, to_color);
+        renderer->drawTriangle(t);
     }
 }
 
