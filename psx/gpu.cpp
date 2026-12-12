@@ -200,41 +200,6 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
             case State::EXECUTING_CP0:
                 state = State::IDLE;
                 (this->*gp0Commands[gp0Command])();
-                // Polygon commands:
-                // 7: 0
-                // 6: 0
-                // 5: 1
-                // 4: 0 = no shading, 1 = shading
-                // 3: 0 = three points, 1 = four points
-                // 2: 0 = no texture, 1 = texture
-                // 1: 0 = opaque, 1 = semi-transparent
-                // 0: 0 = texture-blending if present, 1 = raw texture
-                // Unexpected combinations:
-                // - no texture + raw texture: raw texture makes no sense, should be texture-blending if present
-                // - texture + raw texture + shading: shading makes no sense, command has useless color parameters for shading that are not used
-
-                // Line commands:
-                // 7: 0
-                // 6: 1
-                // 5: 0
-                // 4: 0 = no shading, 1 = shading
-                // 3: 0 = line, 1 = poly-line
-                // 2: ignored
-                // 1: 0 = opaque, 1 = semi-transparent
-                // 0: ignored
-                // Note: Poly-lines do not have a fixed number of arguments,
-                // they stop when receiving the termination code 0x55555555
-                // (or 0x50005000 in some cases?)
-
-                // Rectangle commands:
-                // 7: 0
-                // 6: 1
-                // 5: 1
-                // 4: \ size:
-                // 3: / variable, 1x1, 8x8, 16x16
-                // 2: 0 = no texture, 1 = texture
-                // 1: 0 = opaque, 1 = semi-transparent
-                // 0: 0 = texture-blending if present, 1 = raw texture
                 break;
 
             case State::TRANSFER_TO_CPU:
@@ -670,59 +635,38 @@ const GPU::Command GPU::gp0Commands[] = {
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
     // 0x10
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
-    // 0x14
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
-    // 0x18
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP,
-    // 0x1C
     &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0NOP, &GPU::GP0IRQ1,
     // 0x20
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x24
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x28
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x2C
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x30
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x34
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x38
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
-    // 0x3C
     &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon, &GPU::GP0Polygon,
     // 0x40
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x44
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x48
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x4C
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x50
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x54
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x58
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
-    // 0x5C
     &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line, &GPU::GP0Line,
     // 0x60
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x64
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x68
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x6C
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x70
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x74
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x78
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
-    // 0x7C
     &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle, &GPU::GP0Rectangle,
     // 0x80
     &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle, &GPU::GP0CopyRectangle,
