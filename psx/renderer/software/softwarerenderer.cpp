@@ -302,7 +302,7 @@ void SoftwareRenderer::draw_triangle(Point a, Point b, Point c, Context context)
     int32_t max_x = std::max(a.x, std::max(b.x, c.x));
     int32_t max_y = std::max(a.y, std::max(b.y, c.y));
 
-    for (int32_t x = std::max(min_x, (int32_t)drawing_area_top_left_x); x <= std::min(max_x, (int)drawing_area_bot_right_x); ++x) {
+    for (int32_t x = std::max(min_x, (int32_t)drawing_area_top_left_x); x < std::min(max_x, (int)drawing_area_bot_right_x); ++x) {
         for (int32_t y = std::max(min_y, (int32_t)drawing_area_top_left_y); y < std::min(max_y, (int32_t)drawing_area_bot_right_y); ++y) {
             double alpha = static_cast<double>(twice_signed_triangle_area(x, y, b.x, b.y, c.x, c.y)) / total_area;
             double beta = static_cast<double>(twice_signed_triangle_area(x, y, c.x, c.y, a.x, a.y)) / total_area;
