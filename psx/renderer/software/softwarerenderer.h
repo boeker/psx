@@ -12,10 +12,10 @@ namespace PSX {
 
 class Screen;
 
-class ClassicRenderer : public Renderer {
+class SoftwareRenderer : public Renderer {
 public:
-    ClassicRenderer(Screen *screen, Screen *vramViewer);
-    virtual ~ClassicRenderer();
+    SoftwareRenderer(Screen *screen, Screen *vramViewer);
+    virtual ~SoftwareRenderer();
 
     void initialize() override;
 
@@ -43,8 +43,10 @@ private:
     template<typename Point, typename Context>
     void draw_triangle(Point a, Point b, Point c, Context context);
 
-    template<typename Point, typename Context>
-    void draw_triangle_half(Point a, Point b, Point c, Point f, Point t, Context context, int32_t twice_total_area);
+    static int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
+        return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
+    }
+
 
     struct Color {
         uint32_t r;
@@ -91,14 +93,9 @@ private:
     struct TextureContext {
         using ColorType = TextureCoordinate;
         static TextureCoordinate interpolate(double alpha, const TextureCoordinate &a, double beta, const TextureCoordinate &b, double gamma, const TextureCoordinate &c) {
-
-            int32_t min_x = std::min(a.x, std::min(b.x, c.x));
-            int32_t max_x = std::max(a.x, std::max(b.x, c.x));
-            int32_t min_y = std::min(a.y, std::min(b.y, c.y));
-            int32_t max_y = std::max(a.y, std::max(b.y, c.y));
             return {
-                std::min(max_x, std::max(min_x, static_cast<int32_t>(alpha * a.x + beta * b.x + gamma * c.x))),
-                std::min(max_y, std::max(min_y, static_cast<int32_t>(alpha * a.y + beta * b.y + gamma * c.y)))
+                static_cast<int32_t>(alpha * a.x + beta * b.x + gamma * c.x),
+                static_cast<int32_t>(alpha * a.y + beta * b.y + gamma * c.y)
             };
         }
 
@@ -128,14 +125,12 @@ private:
     };
 
     void draw_pixel(int32_t x, int32_t y, const TextureContext &context, const TextureCoordinate &c) {
-        if (c.x >= 0 && c.y >= 0) {
-            uint16_t halfword = readFromVRAM(context.xBase + (c.x / 4), context.yBase + c.y);
-            uint8_t textureIndex = (halfword >> (4 * (c.x % 4))) & 0xF;
-            uint16_t color = readFromVRAM(context.xPalette + textureIndex, context.yPalette);
+        uint16_t halfword = readFromVRAM(context.xBase + (c.x / 4), context.yBase + c.y);
+        uint8_t textureIndex = (halfword >> (4 * (c.x % 4))) & 0xF;
+        uint16_t color = readFromVRAM(context.xPalette + textureIndex, context.yPalette);
 
-            if (color) { // nothing, not even semiTransparency set -> transparent
-                writeToVRAM(x, y, color & 0x7FFF); // set mask bit to 0 for now
-            }
+        if (color) { // nothing, not even semiTransparency set -> transparent
+            writeToVRAM(x, y, color & 0x7FFF); // set mask bit to 0 for now
         }
     }
 

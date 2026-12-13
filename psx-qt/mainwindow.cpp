@@ -17,8 +17,7 @@
 #include "psx/core.h"
 #include "psx/cd.h"
 #include "psx/gamepad.h"
-#include "psx/renderer/software_classic/classicrenderer.h"
-#include "psx/renderer/software_modern/modernrenderer.h"
+#include "psx/renderer/software/softwarerenderer.h"
 #include "psx/util/log.h"
 
 bool running = false;
@@ -101,8 +100,7 @@ MainWindow::MainWindow(const QString &biosPath, QWidget *parent)
     debuggerWindow = new DebuggerWindow(core);
 
     // Renderer
-    //renderer = new PSX::ModernRenderer(openGLWindow, vramViewerWindow->getOpenGLWindow());
-    renderer = new PSX::ClassicRenderer(openGLWindow, vramViewerWindow->getOpenGLWindow());
+    renderer = new PSX::SoftwareRenderer(openGLWindow, vramViewerWindow->getOpenGLWindow());
     core->setRenderer(renderer);
 
     // Emulation thread

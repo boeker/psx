@@ -1,4 +1,4 @@
-#include "modernrenderer.h"
+#include "softwarerenderer.h"
 
 #include <glad/glad.h>
 #include <cmath>
@@ -14,14 +14,14 @@ using namespace util;
 
 namespace PSX {
 
-ModernRenderer::ModernRenderer(Screen *screen, Screen *vramViewer)
+SoftwareRenderer::SoftwareRenderer(Screen *screen, Screen *vramViewer)
     : screen(screen), vramViewer(vramViewer) {
 
     vram = new uint8_t[VRAM_SIZE];
     reset();
 }
 
-void ModernRenderer::initialize() {
+void SoftwareRenderer::initialize() {
     glCheckError();
 
     // store VRAM in a texture
@@ -68,15 +68,15 @@ void ModernRenderer::initialize() {
     glCheckError();
 }
 
-ModernRenderer::~ModernRenderer() {
+SoftwareRenderer::~SoftwareRenderer() {
     delete[] vram;
 }
 
-void ModernRenderer::installVRAMViewer(Screen *vramViewer) {
+void SoftwareRenderer::installVRAMViewer(Screen *vramViewer) {
     this->vramViewer = vramViewer;
 }
 
-void ModernRenderer::reset() {
+void SoftwareRenderer::reset() {
     std::memset(vram, 0, VRAM_SIZE);
 
     drawing_area_top_left_x = 0;
@@ -94,10 +94,10 @@ void ModernRenderer::reset() {
     display_area_24_bit = false;
 }
 
-void ModernRenderer::clear() {
+void SoftwareRenderer::clear() {
 }
 
-void ModernRenderer::computeViewport() {
+void SoftwareRenderer::computeViewport() {
     // compute where to place vram framebuffer on screen
     int windowHeight = screen->getHeight();
     int windowWidth = screen->getWidth();
@@ -115,7 +115,7 @@ void ModernRenderer::computeViewport() {
     viewportY = (windowHeight - height) / 2;
 }
 
-void ModernRenderer::computeVRAMViewport() {
+void SoftwareRenderer::computeVRAMViewport() {
     int windowHeight = vramViewer->getHeight();
     int windowWidth = vramViewer->getWidth();
 
@@ -132,7 +132,7 @@ void ModernRenderer::computeVRAMViewport() {
     vramViewportY = (windowHeight - height) / 2;
 }
 
-void ModernRenderer::swapBuffers() {
+void SoftwareRenderer::swapBuffers() {
     // upload vram to texture
     glBindTexture(GL_TEXTURE_2D, screenTexture);
     if (display_area_24_bit) {
@@ -193,7 +193,7 @@ void ModernRenderer::swapBuffers() {
     }
 }
 
-void ModernRenderer::writeToVRAM(uint32_t x, uint32_t y, uint16_t value) {
+void SoftwareRenderer::writeToVRAM(uint32_t x, uint32_t y, uint16_t value) {
     //LOGT_RND(std::format("VRAM write 0x{:04X} -> line {:d}, position {:d}",
     //                          value, line, pos));
 
@@ -204,7 +204,7 @@ void ModernRenderer::writeToVRAM(uint32_t x, uint32_t y, uint16_t value) {
     }
 }
 
-uint16_t ModernRenderer::readFromVRAM(uint32_t x, uint32_t y) {
+uint16_t SoftwareRenderer::readFromVRAM(uint32_t x, uint32_t y) {
     uint16_t value = ((uint16_t*)vram)[y * 1024 + x];
 
     //LOGT_RND(std::format("VRAM read line {:d}, position {:d} -> 0x{:04X}",
@@ -213,7 +213,7 @@ uint16_t ModernRenderer::readFromVRAM(uint32_t x, uint32_t y) {
     return value;
 }
 
-void ModernRenderer::fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
+void SoftwareRenderer::fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
     for (uint32_t i = x; i < x + width; ++i) {
         for (uint32_t j = y; j < y + height; ++j) {
             writeToVRAM(i, j, c.to16Bit());
@@ -221,20 +221,20 @@ void ModernRenderer::fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32
     }
 }
 
-void ModernRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
+void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
     drawing_area_top_left_x = std::min(top_left_x, 1024U);
     drawing_area_top_left_y = std::min(top_left_y, 512U);
     drawing_area_bot_right_x = std::min(bot_right_x, 1024U);
     drawing_area_bot_right_y = std::min(bot_right_y, 512U);
 }
 
-void ModernRenderer::set_drawing_offset(int32_t x, int32_t y) {
+void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
     drawing_offset_x = x;
     drawing_offset_y = y;
 }
 
 
-void ModernRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
+void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
     display_area_top_left_x = x;
     display_area_top_left_y = y;
     display_area_width = width;
@@ -242,11 +242,11 @@ void ModernRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, ui
 
 }
 
-void ModernRenderer::set_display_area_color_depth(bool enable_24_bit) {
+void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
     display_area_24_bit = enable_24_bit;
 }
 
-void ModernRenderer::drawTriangle(const Triangle &triangle) {
+void SoftwareRenderer::drawTriangle(const Triangle &triangle) {
     LOGL_RND(LogLevel::TRACE, "drawTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
     ColoredPoint a = {
         triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
@@ -265,7 +265,7 @@ void ModernRenderer::drawTriangle(const Triangle &triangle) {
     draw_triangle<ColoredPoint, ColorContext>(a, b, c, context);
 }
 
-void ModernRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
+void SoftwareRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
     LOGL_RND(LogLevel::TRACE, "drawTexturedTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
     TexturedPoint a = {
         triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
@@ -285,7 +285,7 @@ void ModernRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
 }
 
 template<typename Point, typename Context>
-void ModernRenderer::draw_triangle(Point a, Point b, Point c, Context context) {
+void SoftwareRenderer::draw_triangle(Point a, Point b, Point c, Context context) {
     if (!context.valid()) {
         LOGL_RND(LogLevel::INFO, "DrawingContext not valid: format not implemented?");
         return;
@@ -324,7 +324,7 @@ void ModernRenderer::draw_triangle(Point a, Point b, Point c, Context context) {
 
 }
 
-template void ModernRenderer::draw_triangle(TexturedPoint a, TexturedPoint b, TexturedPoint c, TextureContext context);
+template void SoftwareRenderer::draw_triangle(TexturedPoint a, TexturedPoint b, TexturedPoint c, TextureContext context);
 
 }
 
