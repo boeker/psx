@@ -94,8 +94,8 @@ private:
         using ColorType = TextureCoordinate;
         static TextureCoordinate interpolate(double alpha, const TextureCoordinate &a, double beta, const TextureCoordinate &b, double gamma, const TextureCoordinate &c) {
             return {
-                static_cast<int32_t>(alpha * a.x + beta * b.x + gamma * c.x),
-                static_cast<int32_t>(alpha * a.y + beta * b.y + gamma * c.y)
+                static_cast<int32_t>(alpha * a.x + beta * b.x + gamma * c.x + 0.5),
+                static_cast<int32_t>(alpha * a.y + beta * b.y + gamma * c.y + 0.5)
             };
         }
 
