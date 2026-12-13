@@ -194,23 +194,11 @@ void SoftwareRenderer::swapBuffers() {
 }
 
 void SoftwareRenderer::writeToVRAM(uint32_t x, uint32_t y, uint16_t value) {
-    //LOGT_RND(std::format("VRAM write 0x{:04X} -> line {:d}, position {:d}",
-    //                          value, line, pos));
-
-    if (2 * y * 1024 + x >= VRAM_SIZE) {
-        LOGL_RND(LogLevel::WARNING, "writeToVRAM({:d}, {:d}, 0x{:04X}): out of bound", x, y, value);
-    } else {
-        ((uint16_t*)vram)[y * 1024 + x] = value;
-    }
+    ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
 }
 
 uint16_t SoftwareRenderer::readFromVRAM(uint32_t x, uint32_t y) {
-    uint16_t value = ((uint16_t*)vram)[y * 1024 + x];
-
-    //LOGT_RND(std::format("VRAM read line {:d}, position {:d} -> 0x{:04X}",
-    //                          line, pos, value));
-
-    return value;
+    return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
 }
 
 void SoftwareRenderer::fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
