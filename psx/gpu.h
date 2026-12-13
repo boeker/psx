@@ -90,12 +90,12 @@ public:
 };
 
 class Bus;
-class Renderer;
+class SoftwareRenderer;
 
 class GPU {
 private:
     Bus *bus;
-    Renderer *renderer;
+    SoftwareRenderer *renderer;
 
     enum State {
         IDLE,
@@ -178,7 +178,7 @@ public:
     GPU(Bus *bus);
     virtual ~GPU();
     void reset();
-    void setRenderer(Renderer *renderer);
+    void setRenderer(SoftwareRenderer *renderer);
 
     bool vBlankOccurred();
 

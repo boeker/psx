@@ -22,7 +22,7 @@
 
 bool running = false;
 PSX::Core *core = nullptr;
-PSX::Renderer *renderer = nullptr;
+PSX::SoftwareRenderer *renderer = nullptr;
 EmuThread *emuThread = nullptr;
 
 PlainTextEditLog::PlainTextEditLog(QPlainTextEdit *plainTextEdit)

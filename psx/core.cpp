@@ -3,7 +3,7 @@
 #include <format>
 #include <iostream>
 
-#include "renderer/renderer.h"
+#include "renderer/software/softwarerenderer.h"
 
 namespace PSX {
 
@@ -11,7 +11,7 @@ Core::Core() {
     reset();
 }
 
-void Core::setRenderer(Renderer *renderer) {
+void Core::setRenderer(SoftwareRenderer *renderer) {
     bus.gpu.setRenderer(renderer);
 }
 

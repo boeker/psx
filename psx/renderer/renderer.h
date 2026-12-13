@@ -89,30 +89,6 @@ struct TexturedTriangle {
     }
 };
 
-class Renderer {
-public:
-    Renderer() = default;
-    Renderer(const Renderer &) = delete;
-    virtual ~Renderer() = default;
-
-    virtual void initialize() = 0;
-
-    virtual void reset() = 0;
-    virtual void clear() = 0;
-    virtual void swapBuffers() = 0;
-    virtual void drawTriangle(const Triangle &triangle) = 0;
-    virtual void drawTexturedTriangle(const TexturedTriangle &triangle) = 0;
-
-    virtual uint16_t readFromVRAM(uint32_t line, uint32_t pos) = 0;
-    virtual void writeToVRAM(uint32_t line, uint32_t pos, uint16_t value) = 0;
-    virtual void fillRectangleInVRAM(const Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) = 0;
-
-    virtual void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) = 0;
-    virtual void set_drawing_offset(int32_t x, int32_t y) = 0;
-    virtual void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) = 0;
-    virtual void set_display_area_color_depth(bool enable_24_bit) = 0;
-};
-
 }
 
 template <>

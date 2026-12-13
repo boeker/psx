@@ -5,7 +5,7 @@
 #include <sstream>
 
 #include "bus.h"
-#include "renderer/renderer.h"
+#include "renderer/software/softwarerenderer.h"
 #include "exceptions/exceptions.h"
 #include "util/bit.h"
 #include "util/log.h"
@@ -133,7 +133,7 @@ void GPU::reset() {
     //}
 }
 
-void GPU::setRenderer(Renderer *renderer) {
+void GPU::setRenderer(SoftwareRenderer *renderer) {
     this->renderer = renderer;
 }
 

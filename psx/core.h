@@ -5,7 +5,7 @@
 
 namespace PSX {
 
-class Renderer;
+class SoftwareRenderer;
 
 class Core {
 public:
@@ -15,7 +15,7 @@ public:
     Core();
     void reset();
 
-    void setRenderer(Renderer *renderer);
+    void setRenderer(SoftwareRenderer *renderer);
     void emulateStep();
     void emulateBlock();
     void emulateUntilVBLANK();

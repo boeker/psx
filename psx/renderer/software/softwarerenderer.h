@@ -12,32 +12,32 @@ namespace PSX {
 
 class Screen;
 
-class SoftwareRenderer : public Renderer {
+class SoftwareRenderer {
 public:
     SoftwareRenderer(Screen *screen, Screen *vramViewer);
     virtual ~SoftwareRenderer();
 
-    void initialize() override;
+    void initialize();
 
     void installVRAMViewer(Screen *vramViewer);
 
-    void reset() override;
-    void clear() override;
+    void reset();
+    void clear();
     void computeViewport();
     void computeVRAMViewport();
-    void swapBuffers() override;
+    void swapBuffers();
 
-    void writeToVRAM(uint32_t line, uint32_t pos, uint16_t value) override;
-    uint16_t readFromVRAM(uint32_t line, uint32_t pos) override;
-    void fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
+    void writeToVRAM(uint32_t line, uint32_t pos, uint16_t value);
+    uint16_t readFromVRAM(uint32_t line, uint32_t pos);
+    void fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 
-    void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) override;
-    void set_drawing_offset(int32_t x, int32_t y) override;
-    void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
-    void set_display_area_color_depth(bool enable_24_bit) override;
+    void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
+    void set_drawing_offset(int32_t x, int32_t y);
+    void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+    void set_display_area_color_depth(bool enable_24_bit);
 
-    void drawTriangle(const Triangle &triangle) override;
-    void drawTexturedTriangle(const TexturedTriangle &triangle) override;
+    void drawTriangle(const Triangle &triangle);
+    void drawTexturedTriangle(const TexturedTriangle &triangle);
 
 private:
     template<typename Point, typename Context>
