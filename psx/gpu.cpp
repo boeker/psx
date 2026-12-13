@@ -156,12 +156,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                     gp0Parameters.clear();
                     neededParams = gp0ParameterNumbers[gp0Command];
 
-                    if ((gp0Command & 0xE0) == 0x40) { // Starts with bits 010? Line command!
-                        state = WAITING_FOR_DYNAMIC_GP0_PARAMS;
-
-                    } else {
-                        state = WAITING_FOR_FIXED_GP0_PARAMS;
-                    }
+                    state = WAITING_FOR_FIXED_GP0_PARAMS;
 
                 } else {
                     return;
@@ -173,7 +168,12 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                     gp0Parameters.push_back(queue.pop());
                 }
                 if (gp0Parameters.size() == neededParams) {
-                    state = EXECUTING_CP0;
+                    if ((gp0Command & 0xE8) == 0x48) { // Poly-line command
+                        state = WAITING_FOR_DYNAMIC_GP0_PARAMS;
+
+                    } else {
+                        state = EXECUTING_CP0;
+                    }
 
                 } else {
                     return;
@@ -728,29 +728,23 @@ const uint8_t GPU::gp0ParameterNumbers[] = {
     0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     // 0x10
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    // 0x20
+    // 0x20 - 0x3F: Polygon
     3, 3, 3, 3, 6, 6, 6, 6, 4, 4, 4, 4, 8, 8, 8, 8,
-    // 0x30
     5, 5, 5, 5, 8, 8, 8, 8, 7, 7, 7, 7, 11, 11, 11, 11,
-    // 0x40
-    2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    // 0x50
-    3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    // 0x60
-    2, 2, 2, 2, 3, 3, 3, 3, 1, 0, 1, 0, 2, 2, 2, 2,
-    // 0x70
-    1, 0, 1, 0, 2, 2, 2, 2, 1, 0, 1, 0, 2, 2, 2, 2,
-    // 0x80
+    // 0x40 - 0x5F: Line
+    2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1,
+    3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2,
+    // 0x60 - 0x7F: Rectangle
+    2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1, 2, 2, 2, 2,
+    1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2,
+    // 0x80 - 0x9F: Copy rectangle
     3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-    // 0x90
     3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-    // 0xA0
+    // 0xA0 - 0xBF: Copy rectangle to VRAM
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    // 0xB0
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    // 0xC0
+    // 0xC0 - 0xDF: Copy rectangle from VRAM
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    // 0xD0
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     // 0xE0
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
