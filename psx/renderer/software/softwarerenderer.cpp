@@ -277,14 +277,14 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t 
                                                      uint8_t v1, uint8_t v2, uint8_t v3,
                                                      uint8_t c1, uint8_t c2, uint8_t c3,
                                                      uint8_t tc1, uint8_t tc2, uint8_t tc3) {
-    // palette specifies position of texture color palette/color lookup table in VRAM
+    // Palette specifies position of texture color palette/color lookup table in VRAM
     // 15    Unused, should be zero
     // 14- 6 Y coordinate (in lines)
     // 5 - 0 X coordinate (in 16-halfword steps)
     uint16_t palette_y = (palette >> 6) & 0x1FF; // at most 511
     uint16_t palette_x = (palette & 0x3F) * 16; // at most 1008
 
-    // texpage specifies draw mode settings
+    // Texpage specifies draw mode settings
     // 15-14 Unused, should be zero
     // 13    Textured rectangle Y-flip
     // 12    Textured rectangle X-flip
@@ -295,6 +295,24 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t 
     //  6- 5 Semi-transparency (0 = b/2 + f/2, 1 = b + f, 2 = b - f, 3 = b + f/4)
     //  4    Texture page Y base (in 256-line steps)
     //  3- 0 Texture page X base (in 64-halfword steps)
+
+    // GP0(0xE2): Texture window setting
+    // 23-20 Unused, should be zero
+    // 19-15 Texture window offset Y (in 8-pixel steps)
+    // 14-10 Texture window offset X (in 8-pixel steps)
+    //  9- 5 Texture window mask Y (in 8-pixel steps)
+    //  4- 0 Texture window mask X (in 8-pixel steps)
+    // Mask specifies which bits to replace, offset contains new values for these bits:
+    // texture_coordinate = (texture_coordinate & ~(mask*8)) | ((offset & mask)*8)
+    // This allows one to "repeat" a small part of the texture (texture window)
+    // all over the texture page without it actually being there.
+
+    // GP0(0xE6): Mask bit setting
+    // 23- 2 Unused, should be zero
+    //     1 Check mask before drawing (0 = always draw, 1 = draw if bit 15 is zero)
+    //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
+    // That is, bit 15 acts as a write protection. Works even for VRAM transfers
+    // with the exception of the fill-VRAM command.
 }
 
 template<typename Point, typename Context>
