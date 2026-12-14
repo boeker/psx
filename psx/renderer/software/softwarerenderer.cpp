@@ -272,6 +272,31 @@ void SoftwareRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
     draw_triangle<TexturedPoint, TextureContext>(a, b, c, context);
 }
 
+
+void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t texpage,
+                                                     uint8_t v1, uint8_t v2, uint8_t v3,
+                                                     uint8_t c1, uint8_t c2, uint8_t c3,
+                                                     uint8_t tc1, uint8_t tc2, uint8_t tc3) {
+    // palette specifies position of texture color palette/color lookup table in VRAM
+    // 15    Unused, should be zero
+    // 14- 6 Y coordinate (in lines)
+    // 5 - 0 X coordinate (in 16-halfword steps)
+    uint16_t palette_y = (palette >> 6) & 0x1FF; // at most 511
+    uint16_t palette_x = (palette & 0x3F) * 16; // at most 1008
+
+    // texpage specifies draw mode settings
+    // 15-14 Unused, should be zero
+    // 13    Textured rectangle Y-flip
+    // 12    Textured rectangle X-flip
+    // 11    Texture disable (0 = normal, 1 = disable if disabling enabled via GP1(0x09))
+    // 10    Drawing to display area (0 = prohibited, 1 = allowed)
+    //  9    Dither 24 bit to 15 bit (0 = off/strip LSBs, 1 = dithering enabled)
+    //  8- 7 Texture page colors (0 = 4 bit, 1 = 8 bit, 2 = 15bit, 3 = 15bit)
+    //  6- 5 Semi-transparency (0 = b/2 + f/2, 1 = b + f, 2 = b - f, 3 = b + f/4)
+    //  4    Texture page Y base (in 256-line steps)
+    //  3- 0 Texture page X base (in 64-halfword steps)
+}
+
 template<typename Point, typename Context>
 void SoftwareRenderer::draw_triangle(Point a, Point b, Point c, Context context) {
     if (!context.valid()) {

@@ -39,6 +39,14 @@ public:
     void drawTriangle(const Triangle &triangle);
     void drawTexturedTriangle(const TexturedTriangle &triangle);
 
+    // Rewrite below
+    void draw_shaded_textured_triangle(uint16_t palette, uint16_t texpage,
+                                       uint8_t v1, uint8_t v2, uint8_t v3,
+                                       uint8_t c1, uint8_t c2, uint8_t c3,
+                                       uint8_t tc1, uint8_t tc2, uint8_t tc3);
+    
+    // Rewrite above
+
 private:
     template<typename Point, typename Context>
     void draw_triangle(Point a, Point b, Point c, Context context);
