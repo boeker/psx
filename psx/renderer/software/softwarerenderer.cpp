@@ -236,40 +236,40 @@ void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
 
 void SoftwareRenderer::drawTriangle(const Triangle &triangle) {
     LOGL_RND(LogLevel::TRACE, "drawTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
-    ColoredPoint a = {
+    ShadedPoint a = {
         triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
-        { triangle.c1.r, triangle.c1.g, triangle.c1.b }
+        triangle.c1.r, triangle.c1.g, triangle.c1.b
     };
-    ColoredPoint b = {
+    ShadedPoint b = {
         triangle.v2.x + drawing_offset_x, triangle.v2.y + drawing_offset_y,
-        { triangle.c2.r, triangle.c2.g, triangle.c2.b }
+        triangle.c2.r, triangle.c2.g, triangle.c2.b
     };
-    ColoredPoint c = {
+    ShadedPoint c = {
         triangle.v3.x + drawing_offset_x, triangle.v3.y + drawing_offset_y,
-        { triangle.c3.r, triangle.c3.g, triangle.c3.b }
+        triangle.c3.r, triangle.c3.g, triangle.c3.b
     };
-    ColorContext context;
+    InternalShadedTriangle shaded_triangle(a, b, c);
 
-    draw_triangle<ColoredPoint, ColorContext>(a, b, c, context);
+    draw_triangle<InternalShadedTriangle>(shaded_triangle);
 }
 
 void SoftwareRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
     LOGL_RND(LogLevel::TRACE, "drawTexturedTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
     TexturedPoint a = {
         triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
-        { triangle.tc1.x, triangle.tc1.y }
+        triangle.tc1.x, triangle.tc1.y
     };
     TexturedPoint b = {
         triangle.v2.x + drawing_offset_x, triangle.v2.y + drawing_offset_y,
-        { triangle.tc2.x, triangle.tc2.y }
+        triangle.tc2.x, triangle.tc2.y
     };
     TexturedPoint c = {
         triangle.v3.x + drawing_offset_x, triangle.v3.y + drawing_offset_y,
-        { triangle.tc3.x, triangle.tc3.y }
+        triangle.tc3.x, triangle.tc3.y
     };
-    TextureContext context(triangle.texpage, triangle.palette);
 
-    draw_triangle<TexturedPoint, TextureContext>(a, b, c, context);
+    InternalTexturedTriangle internal_triangle(a, b, c, triangle.texpage, triangle.palette);
+    draw_triangle<InternalTexturedTriangle>(internal_triangle);
 }
 
 
@@ -315,13 +315,16 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t 
     // with the exception of the fill-VRAM command.
 }
 
-template<typename Point, typename Context>
-void SoftwareRenderer::draw_triangle(Point a, Point b, Point c, Context context) {
-    if (!context.valid()) {
-        LOGL_RND(LogLevel::INFO, "DrawingContext not valid: format not implemented?");
+template<typename TriangleType>
+void SoftwareRenderer::draw_triangle(const TriangleType& t) {
+    if (!t.valid()) {
+        LOGL_RND(LogLevel::INFO, "TriangleType not valid: format not implemented?");
         return;
     }
 
+    auto a = t.a;
+    auto b = t.b;
+    auto c = t.c;
     int32_t total_area = twice_signed_triangle_area(a.x, a.y, b.x, b.y, c.x, c.y);
     if (std::abs(total_area) <= 1) {
         return;
@@ -343,19 +346,11 @@ void SoftwareRenderer::draw_triangle(Point a, Point b, Point c, Context context)
                 continue;
             }
 
-            //if (alpha == 0.0 || alpha == 1.0 || beta == 0.0 || beta == 1.0 || gamma == 0.0 || gamma == 1.0) {
-            //    writeToVRAM(x, y, 0x001F);
-            //    continue;
-            //}
-
-            typename Context::ColorType pixel_color = Context::interpolate(alpha, a.c, beta, b.c, gamma, c.c);
-            draw_pixel(x, y, context, pixel_color);
+            draw_pixel(x, y, alpha, beta, gamma, t);
         }
     }
 
 }
-
-template void SoftwareRenderer::draw_triangle(TexturedPoint a, TexturedPoint b, TexturedPoint c, TextureContext context);
 
 }
 
