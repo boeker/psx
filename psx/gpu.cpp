@@ -833,7 +833,7 @@ void GPU::GP0Polygon() {
             }
         }
 
-        if (shading) {
+        if (shading && t + 1 < gp0Parameters.size()) { // color comes before vertex, but color 0 is in command
             colors.emplace_back(gp0Parameters[++t]);
         }
     }
