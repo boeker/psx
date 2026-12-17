@@ -47,9 +47,14 @@ public:
         this->ui_log = std::move(ui_log);
     }
 
+    template <uint32_t level>
+    constexpr bool enabled() const {
+        return level <= UI_LEVEL || level <= CONSOLE_LEVEL || level <= FILE_LEVEL;
+    }
+
     template <uint32_t level, typename... Args>
     inline void log(std::format_string<Args...> message, Args&&... args) const {
-        if constexpr (level <= UI_LEVEL || level <= CONSOLE_LEVEL || level <= FILE_LEVEL) {
+        if constexpr (enabled<level>()) {
             std::string formatted = std::format("{:s}{:s}", prefix, std::format(message, std::forward<Args>(args)...));
 
             if constexpr (level <= UI_LEVEL) {
@@ -104,26 +109,28 @@ struct LogPack {
 
 extern LogPack logPack;
 
-#define LOGL_BUS(level, ...) util::logPack.bus_log.log<level>(__VA_ARGS__)
-#define LOGL_DSC(level, ...) util::logPack.dsc_log.log<level>(__VA_ARGS__)
-#define LOGL_IMG(level, ...) util::logPack.img_log.log<level>(__VA_ARGS__)
-#define LOGL_CP0(level, ...) util::logPack.cp0_log.log<level>(__VA_ARGS__)
-#define LOGL_CPU(level, ...) util::logPack.cpu_log.log<level>(__VA_ARGS__)
-#define LOGL_DMA(level, ...) util::logPack.dma_log.log<level>(__VA_ARGS__)
-#define LOGL_EXC(level, ...) util::logPack.exc_log.log<level>(__VA_ARGS__)
-#define LOGL_EXE(level, ...) util::logPack.exe_log.log<level>(__VA_ARGS__)
-#define LOGL_GIO(level, ...) util::logPack.gio_log.log<level>(__VA_ARGS__)
-#define LOGL_GPU(level, ...) util::logPack.gpu_log.log<level>(__VA_ARGS__)
-#define LOGL_GTE(level, ...) util::logPack.gte_log.log<level>(__VA_ARGS__)
-#define LOGL_INT(level, ...) util::logPack.int_log.log<level>(__VA_ARGS__)
-#define LOGL_MDC(level, ...) util::logPack.mdc_log.log<level>(__VA_ARGS__)
-#define LOGL_MEM(level, ...) util::logPack.mem_log.log<level>(__VA_ARGS__)
-#define LOGL_MSC(level, ...) util::logPack.msc_log.log<level>(__VA_ARGS__)
-#define LOGL_PAD(level, ...) util::logPack.pad_log.log<level>(__VA_ARGS__)
-#define LOGL_RND(level, ...) util::logPack.rnd_log.log<level>(__VA_ARGS__)
-#define LOGL_SPU(level, ...) util::logPack.spu_log.log<level>(__VA_ARGS__)
-#define LOGL_TMR(level, ...) util::logPack.tmr_log.log<level>(__VA_ARGS__)
-#define LOGL_TTY(level, ...) util::logPack.tty_log.log<level>(__VA_ARGS__)
+#define MAKE_LOGL(lg, level, ...) if constexpr (lg.enabled<level>()) { lg.log<level>(__VA_ARGS__); } else { (void)0; }
+
+#define LOGL_BUS(level, ...) MAKE_LOGL(util::logPack.bus_log, level, __VA_ARGS__)
+#define LOGL_DSC(level, ...) MAKE_LOGL(util::logPack.dsc_log, level, __VA_ARGS__)
+#define LOGL_IMG(level, ...) MAKE_LOGL(util::logPack.img_log, level, __VA_ARGS__)
+#define LOGL_CP0(level, ...) MAKE_LOGL(util::logPack.cp0_log, level, __VA_ARGS__)
+#define LOGL_CPU(level, ...) MAKE_LOGL(util::logPack.cpu_log, level, __VA_ARGS__)
+#define LOGL_DMA(level, ...) MAKE_LOGL(util::logPack.dma_log, level, __VA_ARGS__)
+#define LOGL_EXC(level, ...) MAKE_LOGL(util::logPack.exc_log, level, __VA_ARGS__)
+#define LOGL_EXE(level, ...) MAKE_LOGL(util::logPack.exe_log, level, __VA_ARGS__)
+#define LOGL_GIO(level, ...) MAKE_LOGL(util::logPack.gio_log, level, __VA_ARGS__)
+#define LOGL_GPU(level, ...) MAKE_LOGL(util::logPack.gpu_log, level, __VA_ARGS__)
+#define LOGL_GTE(level, ...) MAKE_LOGL(util::logPack.gte_log, level, __VA_ARGS__)
+#define LOGL_INT(level, ...) MAKE_LOGL(util::logPack.int_log, level, __VA_ARGS__)
+#define LOGL_MDC(level, ...) MAKE_LOGL(util::logPack.mdc_log, level, __VA_ARGS__)
+#define LOGL_MEM(level, ...) MAKE_LOGL(util::logPack.mem_log, level, __VA_ARGS__)
+#define LOGL_MSC(level, ...) MAKE_LOGL(util::logPack.msc_log, level, __VA_ARGS__)
+#define LOGL_PAD(level, ...) MAKE_LOGL(util::logPack.pad_log, level, __VA_ARGS__)
+#define LOGL_RND(level, ...) MAKE_LOGL(util::logPack.rnd_log, level, __VA_ARGS__)
+#define LOGL_SPU(level, ...) MAKE_LOGL(util::logPack.spu_log, level, __VA_ARGS__)
+#define LOGL_TMR(level, ...) MAKE_LOGL(util::logPack.tmr_log, level, __VA_ARGS__)
+#define LOGL_TTY(level, ...) MAKE_LOGL(util::logPack.tty_log, level, __VA_ARGS__)
 
 }
 
