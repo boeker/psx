@@ -31,89 +31,14 @@ struct Color {
     }
 };
 
-struct TextureCoordinate {
-    uint8_t x;
-    uint8_t y;
-
-    TextureCoordinate(uint8_t x, uint8_t y)
-        : x(x), y(y) {
-    }
-
-    TextureCoordinate(uint32_t coordinate) {
-        x = coordinate & 0xFF;
-        y = (coordinate >> 8) & 0xFF;
-    }
-};
-
-struct Vertex {
-    int16_t x;
-    int16_t y;
-
-    Vertex(int16_t x, int16_t y)
-        : x(x), y(y) {
-    }
-
-    Vertex(uint32_t vertex) {
-        x = Bit::extendSign11To16(vertex & 0x000007FF);
-        y = Bit::extendSign11To16((vertex >> 16) & 0x000007FF);
-    }
-};
-
-struct Triangle {
-    Vertex v1;
-    Color c1;
-    Vertex v2;
-    Color c2;
-    Vertex v3;
-    Color c3;
-
-    Triangle(Vertex v1, Color c1, Vertex v2, Color c2, Vertex v3, Color c3)
-        : v1(v1), c1(c1), v2(v2), c2(c2), v3(v3), c3(c3) {
-    }
-};
-
-struct TexturedTriangle {
-    Color c;
-    Vertex v1;
-    TextureCoordinate tc1;
-    Vertex v2;
-    TextureCoordinate tc2;
-    Vertex v3;
-    TextureCoordinate tc3;
-
-    uint16_t texpage;
-    uint16_t palette;
-
-    TexturedTriangle(Color c, Vertex v1, TextureCoordinate tc1, Vertex v2, TextureCoordinate tc2, Vertex v3, TextureCoordinate tc3, uint16_t texpage, uint16_t palette)
-        : c(c), v1(v1), tc1(tc1), v2(v2), tc2(tc2), v3(v3), tc3(tc3), texpage(texpage), palette(palette) {
-    }
-};
-
 }
+
 
 template <>
 struct std::formatter<PSX::Color> : std::formatter<string_view> {
     auto format(const PSX::Color& c, std::format_context& ctx) const {
         std::string temp;
         std::format_to(std::back_inserter(temp), "({}, {}, {})", c.r, c.g, c.b);
-        return std::formatter<string_view>::format(temp, ctx);
-    }
-};
-
-template <>
-struct std::formatter<PSX::Vertex> : std::formatter<string_view> {
-    auto format(const PSX::Vertex& v, std::format_context& ctx) const {
-        std::string temp;
-        std::format_to(std::back_inserter(temp), "({}, {})", v.x, v.y);
-        return std::formatter<string_view>::format(temp, ctx);
-    }
-};
-
-template <>
-struct std::formatter<PSX::TextureCoordinate> : std::formatter<string_view> {
-    auto format(const PSX::TextureCoordinate& tc, std::format_context& ctx) const {
-        std::string temp;
-        std::format_to(std::back_inserter(temp), "({}, {})", tc.x, tc.y);
         return std::formatter<string_view>::format(temp, ctx);
     }
 };
