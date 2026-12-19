@@ -201,14 +201,6 @@ uint16_t SoftwareRenderer::readFromVRAM(uint32_t x, uint32_t y) {
     return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
 }
 
-void SoftwareRenderer::fillRectangleInVRAM(const PSX::Color &c, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
-    for (uint32_t i = x; i < x + width; ++i) {
-        for (uint32_t j = y; j < y + height; ++j) {
-            writeToVRAM(i, j, c.to16Bit());
-        }
-    }
-}
-
 void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
     drawing_area_top_left_x = std::min(top_left_x, 1024U);
     drawing_area_top_left_y = std::min(top_left_y, 512U);
