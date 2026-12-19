@@ -904,26 +904,26 @@ void GPU::GP0Line() {
                               poly_line ? "poly-line" : "line",
                               semi_transparent ? "semi-transparent" : "opaque");
 
-    std::vector<Color> colors;
-    std::vector<Vertex> vertices;
+    std::vector<uint32_t> c;
+    std::vector<uint32_t> v;
 
-    colors.emplace_back(gp0);
+    c.emplace_back(gp0);
     for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
-        vertices.emplace_back(gp0Parameters[t]);
+        v.emplace_back(gp0Parameters[t]);
 
         if (shading) {
-            colors.emplace_back(gp0Parameters[++t]);
+            c.emplace_back(gp0Parameters[++t]);
         }
     }
 
-    for (uint32_t i = 0; i + 1 < colors.size(); ++i) {
-        const Vertex& from = vertices[i];
-        const Vertex& to = vertices[i + 1];
-        const Color& from_color = colors[shading ? i : 0];
-        const Color& to_color = colors[shading ? (i + 1) : 0];
-
-        Triangle t(from, from_color, to, to_color, to, to_color);
-        renderer->drawTriangle(t);
+    if (shading) {
+        for (uint32_t i = 0; i + 1 < c.size(); ++i) {
+            renderer->draw_shaded_line(v[i], v[i+1], c[i], c[i+1], semi_transparent);
+        }
+    } else {
+        for (uint32_t i = 0; i + 1 < c.size(); ++i) {
+            renderer->draw_line(v[i], v[i+1], c[0], semi_transparent);
+        }
     }
 }
 

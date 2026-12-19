@@ -382,6 +382,17 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
     draw_triangle<InternalTexturedTriangle>(internal_triangle);
 }
 
+void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
+                                 bool semi_transparency) {
+    draw_shaded_line(v1, v2, c, c, semi_transparency);
+}
+
+void SoftwareRenderer::draw_shaded_line(uint32_t v1, uint32_t v2,
+                                        uint32_t c1, uint32_t c2,
+                                        bool semi_transparency) {
+    draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
+}
+
 template<typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     if (!t.valid()) {
