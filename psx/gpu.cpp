@@ -843,56 +843,36 @@ void GPU::GP0Polygon() {
         uint16_t texpage = tc[1] >> 16;
 
         if (shading) {
-            renderer->draw_shaded_textured_triangle(v[0], v[1], v[2],
-                                                    c[0], c[1], c[2],
-                                                    tc[0], tc[1], tc[2],
-                                                    palette, texpage,
-                                                    raw_texture,
-                                                    semi_transparent);
-
+            renderer->draw_shaded_textured_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
+                                                    tc[0], tc[1], tc[2], palette, texpage,
+                                                    raw_texture, semi_transparent);
             if (four_points) {
-                renderer->draw_shaded_textured_triangle(v[1], v[2], v[3],
-                                                        c[1], c[2], c[3],
-                                                        tc[1], tc[2], tc[3],
-                                                        palette, texpage,
-                                                        raw_texture,
-                                                        semi_transparent);
+                renderer->draw_shaded_textured_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
+                                                        tc[1], tc[2], tc[3], palette, texpage,
+                                                        raw_texture, semi_transparent);
             }
         } else {
-            renderer->draw_textured_triangle(v[0], v[1], v[2],
-                                             c[0],
-                                             tc[0], tc[1], tc[2],
-                                             palette, texpage,
-                                             raw_texture,
-                                             semi_transparent);
-
+            renderer->draw_textured_triangle(v[0], v[1], v[2], c[0],
+                                             tc[0], tc[1], tc[2], palette, texpage,
+                                             raw_texture, semi_transparent);
             if (four_points) {
-                renderer->draw_textured_triangle(v[1], v[2], v[3],
-                                                 c[0],
-                                                 tc[1], tc[2], tc[3],
-                                                 palette, texpage,
-                                                 raw_texture,
-                                                 semi_transparent);
+                renderer->draw_textured_triangle(v[1], v[2], v[3], c[0],
+                                                 tc[1], tc[2], tc[3], palette, texpage,
+                                                 raw_texture, semi_transparent);
             }
         }
     } else if (shading) {
-        renderer->draw_shaded_triangle(v[0], v[1], v[2],
-                                       c[0], c[1], c[2],
+        renderer->draw_shaded_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
                                        semi_transparent);
-
         if (four_points) {
-            renderer->draw_shaded_triangle(v[1], v[2], v[3],
-                                           c[1], c[2], c[3],
+            renderer->draw_shaded_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
                                            semi_transparent);
         }
     } else {
-        renderer->draw_triangle(v[0], v[1], v[2],
-                                c[0],
+        renderer->draw_triangle(v[0], v[1], v[2], c[0],
                                 semi_transparent);
-
         if (four_points) {
-            renderer->draw_triangle(v[1], v[2], v[3],
-                                    c[0],
+            renderer->draw_triangle(v[1], v[2], v[3], c[0],
                                     semi_transparent);
         }
     }

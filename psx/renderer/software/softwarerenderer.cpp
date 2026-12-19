@@ -310,30 +310,24 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
     draw_triangle<InternalShadedTriangle>(shaded_triangle);
 }
 
-void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                                     uint32_t c,
+void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                      bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v3, c, c, c,
-                         semi_transparency);
+    draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
 }
 
-void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                                              uint32_t c,
+void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                               uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                               uint16_t palette, uint16_t texpage,
-                                              bool raw_texture,
-                                              bool semi_transparency) {
+                                              bool raw_texture, bool semi_transparency) {
     draw_shaded_textured_triangle(v1, v2, v3, c, c, c, tc1, tc2, tc3,
-                                  palette, texpage,
-                                  raw_texture, semi_transparency);
+                                  palette, texpage, raw_texture, semi_transparency);
 }
 
 void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                                      uint32_t c1, uint32_t c2, uint32_t c3,
                                                      uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                                      uint16_t palette, uint16_t texpage,
-                                                     bool raw_texture,
-                                                     bool semi_transparency) {
+                                                     bool raw_texture, bool semi_transparency) {
     // Palette specifies position of texture color palette/color lookup table in VRAM
     // 15    Unused, should be zero
     // 14- 6 Y coordinate (in lines)
