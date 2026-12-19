@@ -310,6 +310,7 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                              uint32_t c,
                                               uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                               uint16_t palette, uint16_t texpage) {
     // Palette specifies position of texture color palette/color lookup table in VRAM
@@ -349,20 +350,20 @@ void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t
     // That is, bit 15 acts as a write protection. Works even for VRAM transfers
     // with the exception of the fill-VRAM command.
 
-    TexturedPoint a = {
+    TexturedPoint p1 = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
         tcx(tc1), tcy(tc1)
     };
-    TexturedPoint b = {
+    TexturedPoint p2 = {
         vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
         tcx(tc2), tcy(tc2)
     };
-    TexturedPoint c = {
+    TexturedPoint p3 = {
         vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
         tcx(tc3), tcy(tc3)
     };
 
-    InternalTexturedTriangle internal_triangle(a, b, c, texpage, palette);
+    InternalTexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
     draw_triangle<InternalTexturedTriangle>(internal_triangle);
 }
 
