@@ -814,27 +814,20 @@ void GPU::GP0Polygon() {
     bool semi_transparent = gp0Command & 0x02;
     bool raw_texture = gp0Command & 0x01;
 
-    std::vector<Color> colors;
-    std::vector<Vertex> vertices;
-    std::vector<TextureCoordinate> texture_coordinates;
-    uint16_t palette = 0;
-    uint16_t texpage = 0;
+    std::vector<uint32_t> c;
+    std::vector<uint32_t> v;
+    std::vector<uint32_t> tc; // Use uint32_t to also store palette and texpage
 
-    colors.emplace_back(gp0);
+    c.emplace_back(gp0);
     for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
-        vertices.emplace_back(gp0Parameters[t]);
+        v.emplace_back(gp0Parameters[t]);
 
         if (texture) {
-            texture_coordinates.emplace_back(gp0Parameters[++t] & 0xFFFF);
-            if (texture_coordinates.size() == 1) {
-                palette = gp0Parameters[t] >> 16;
-            } else if (texture_coordinates.size() == 2) {
-                texpage = gp0Parameters[t] >> 16;
-            }
+            tc.emplace_back(gp0Parameters[++t]);
         }
 
         if (shading && t + 1 < gp0Parameters.size()) { // color comes before vertex, but color 0 is in command
-            colors.emplace_back(gp0Parameters[++t]);
+            c.emplace_back(gp0Parameters[++t]);
         }
     }
 
@@ -850,43 +843,33 @@ void GPU::GP0Polygon() {
     // TODO Shading + textured
 
     if (texture) {
-        TexturedTriangle t(colors[0], vertices[0], texture_coordinates[0],
-                                      vertices[1], texture_coordinates[1],
-                                      vertices[2], texture_coordinates[2],
-                                      texpage, palette);
-        renderer->drawTexturedTriangle(t);
+        uint16_t palette = tc[0] >> 16;
+        uint16_t texpage = tc[1] >> 16;
+        renderer->draw_textured_triangle(v[0], v[1], v[2],
+                                         tc[0], tc[1], tc[2],
+                                         palette, texpage);
 
         if (four_points) {
-            TexturedTriangle t2(colors[0], vertices[1], texture_coordinates[1],
-                                           vertices[2], texture_coordinates[2],
-                                           vertices[3], texture_coordinates[3],
-                                           texpage, palette);
-            renderer->drawTexturedTriangle(t2);
+            renderer->draw_textured_triangle(v[1], v[2], v[3],
+                                             tc[1], tc[2], tc[3],
+                                             palette, texpage);
         }
 
     } else if (shading) {
-        Triangle t(vertices[0], colors[0],
-                   vertices[1], colors[1],
-                   vertices[2], colors[2]);
-        renderer->drawTriangle(t);
+        renderer->draw_shaded_triangle(v[0], v[1], v[2],
+                                       c[0], c[1], c[2]);
 
         if (four_points) {
-            Triangle t2(vertices[1], colors[1],
-                        vertices[2], colors[2],
-                        vertices[3], colors[3]);
-            renderer->drawTriangle(t2);
+            renderer->draw_shaded_triangle(v[1], v[2], v[3],
+                                           c[1], c[2], c[3]);
         }
     } else {
-        Triangle t(vertices[0], colors[0],
-                   vertices[1], colors[0],
-                   vertices[2], colors[0]);
-        renderer->drawTriangle(t);
+        renderer->draw_shaded_triangle(v[0], v[1], v[2],
+                                       c[0], c[0], c[0]);
 
         if (four_points) {
-            Triangle t2(vertices[1], colors[0],
-                        vertices[2], colors[0],
-                        vertices[3], colors[0]);
-            renderer->drawTriangle(t2);
+            renderer->draw_shaded_triangle(v[1], v[2], v[3],
+                                           c[0], c[0], c[0]);
         }
     }
 }

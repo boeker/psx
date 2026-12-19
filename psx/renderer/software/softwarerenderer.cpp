@@ -272,17 +272,52 @@ void SoftwareRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
     draw_triangle<InternalTexturedTriangle>(internal_triangle);
 }
 
+namespace {
+int16_t vx(uint32_t v) {
+    return Bit::extendSign11To16(v & 0x000007FF);
+}
 
-void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t texpage,
-                                                     uint8_t v1, uint8_t v2, uint8_t v3,
-                                                     uint8_t c1, uint8_t c2, uint8_t c3,
-                                                     uint8_t tc1, uint8_t tc2, uint8_t tc3) {
+int16_t vy(uint32_t v) {
+    return Bit::extendSign11To16((v >> 16) & 0x000007FF);
+}
+
+uint8_t tcx(uint16_t tc) {
+    return tc;
+}
+
+uint8_t tcy(uint16_t tc) {
+    return tc >> 8;
+}
+}
+
+void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                            uint32_t c1, uint32_t c2, uint32_t c3) {
+    ShadedPoint a = {
+        vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
+        c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
+    };
+    ShadedPoint b = {
+        vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
+        c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
+    };
+    ShadedPoint c = {
+        vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
+        c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
+    };
+    InternalShadedTriangle shaded_triangle(a, b, c);
+
+    draw_triangle<InternalShadedTriangle>(shaded_triangle);
+}
+
+void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                              uint16_t tc1, uint16_t tc2, uint16_t tc3,
+                                              uint16_t palette, uint16_t texpage) {
     // Palette specifies position of texture color palette/color lookup table in VRAM
     // 15    Unused, should be zero
     // 14- 6 Y coordinate (in lines)
     // 5 - 0 X coordinate (in 16-halfword steps)
-    uint16_t palette_y = (palette >> 6) & 0x1FF; // at most 511
-    uint16_t palette_x = (palette & 0x3F) * 16; // at most 1008
+    //uint16_t palette_y = (palette >> 6) & 0x1FF; // at most 511
+    //uint16_t palette_x = (palette & 0x3F) * 16; // at most 1008
 
     // Texpage specifies draw mode settings
     // 15-14 Unused, should be zero
@@ -313,6 +348,22 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint16_t palette, uint16_t 
     //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
     // That is, bit 15 acts as a write protection. Works even for VRAM transfers
     // with the exception of the fill-VRAM command.
+
+    TexturedPoint a = {
+        vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
+        tcx(tc1), tcy(tc1)
+    };
+    TexturedPoint b = {
+        vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
+        tcx(tc2), tcy(tc2)
+    };
+    TexturedPoint c = {
+        vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
+        tcx(tc3), tcy(tc3)
+    };
+
+    InternalTexturedTriangle internal_triangle(a, b, c, texpage, palette);
+    draw_triangle<InternalTexturedTriangle>(internal_triangle);
 }
 
 template<typename TriangleType>

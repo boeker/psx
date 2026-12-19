@@ -40,10 +40,11 @@ public:
     void drawTexturedTriangle(const TexturedTriangle &triangle);
 
     // Rewrite below
-    void draw_shaded_textured_triangle(uint16_t palette, uint16_t texpage,
-                                       uint8_t v1, uint8_t v2, uint8_t v3,
-                                       uint8_t c1, uint8_t c2, uint8_t c3,
-                                       uint8_t tc1, uint8_t tc2, uint8_t tc3);
+    void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                              uint32_t c1, uint32_t c2, uint32_t c3);
+    void draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                uint16_t tc1, uint16_t tc2, uint16_t tc3,
+                                uint16_t palette, uint16_t texpage);
 
     inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
         ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
