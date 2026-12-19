@@ -291,7 +291,8 @@ uint8_t tcy(uint16_t tc) {
 }
 
 void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                                            uint32_t c1, uint32_t c2, uint32_t c3) {
+                                            uint32_t c1, uint32_t c2, uint32_t c3,
+                                            bool semi_transparency) {
     ShadedPoint a = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
         c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
@@ -312,7 +313,9 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                               uint32_t c,
                                               uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                              uint16_t palette, uint16_t texpage) {
+                                              uint16_t palette, uint16_t texpage,
+                                              bool raw_texture,
+                                              bool semi_transparency) {
     // Palette specifies position of texture color palette/color lookup table in VRAM
     // 15    Unused, should be zero
     // 14- 6 Y coordinate (in lines)

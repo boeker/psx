@@ -41,29 +41,40 @@ public:
 
     // Rewrite below
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                       uint32_t c);
+                       uint32_t c,
+                       bool semi_transparency);
     void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                              uint32_t c1, uint32_t c2, uint32_t c3);
+                              uint32_t c1, uint32_t c2, uint32_t c3,
+                              bool semi_transparency);
     void draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                 uint32_t c,
                                 uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                uint16_t palette, uint16_t texpage);
+                                uint16_t palette, uint16_t texpage,
+                                bool raw_texture,
+                                bool semi_transparency);
     void draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                        uint32_t c1, uint32_t c2, uint32_t c3,
                                        uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                       uint16_t palette, uint16_t texpage);
+                                       uint16_t palette, uint16_t texpage,
+                                       bool raw_texture,
+                                       bool semi_transparency);
 
     void draw_line(uint32_t v1, uint32_t v2,
-                   uint32_t c);
+                   uint32_t c,
+                   bool semi_transparency);
     void draw_shaded_line(uint32_t v1, uint32_t v2,
-                          uint32_t c1, uint32_t c2);
+                          uint32_t c1, uint32_t c2,
+                          bool semi_transparency);
 
     void draw_rectangle(uint32_t v, uint16_t width, uint16_t height,
-                        uint32_t c);
+                        uint32_t c,
+                        bool semi_transparency);
     void draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
                                  uint32_t c,
                                  uint16_t tc,
-                                 uint16_t palette, uint16_t texpage);
+                                 uint16_t palette, uint16_t texpage,
+                                 bool raw_texture,
+                                 bool semi_transparency);
 
     inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
         ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
