@@ -290,6 +290,11 @@ uint8_t tcy(uint16_t tc) {
 }
 }
 
+void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
+                                     bool semi_transparency) {
+    draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
+}
+
 void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                             uint32_t c1, uint32_t c2, uint32_t c3,
                                             bool semi_transparency) {
@@ -308,11 +313,6 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
     InternalShadedTriangle shaded_triangle(a, b, c);
 
     draw_triangle<InternalShadedTriangle>(shaded_triangle);
-}
-
-void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                                     bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
