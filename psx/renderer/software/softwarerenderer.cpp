@@ -393,6 +393,67 @@ void SoftwareRenderer::draw_shaded_line(uint32_t v1, uint32_t v2,
     draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
 }
 
+void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height,
+                                      uint32_t c, bool semi_transparency) {
+    int32_t x = vx(v);
+    int32_t y = vy(v);
+    uint8_t r = c & 0xFF;
+    uint8_t g = (c >> 8) & 0xFF;
+    uint8_t b = (c >> 16) & 0xFF;
+    ShadedPoint p1 = {
+        x + drawing_offset_x, y + drawing_offset_y,
+        r, g, b
+    };
+    ShadedPoint p2 = {
+        x + drawing_offset_x + width + 1, y + drawing_offset_y,
+        r, g, b
+    };
+    ShadedPoint p3 = {
+        x + drawing_offset_x, y + drawing_offset_y + height + 1,
+        r, g, b
+    };
+    ShadedPoint p4 = {
+        x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
+        r, g, b
+    };
+    InternalShadedTriangle shaded_triangle(p1, p2, p3);
+    InternalShadedTriangle shaded_triangle2(p2, p3, p4);
+    draw_triangle<InternalShadedTriangle>(shaded_triangle);
+    draw_triangle<InternalShadedTriangle>(shaded_triangle2);
+}
+
+void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
+                                               uint32_t c, uint16_t tc,
+                                               uint16_t palette, uint16_t texpage,
+                                               bool raw_texture, bool semi_transparency) {
+    int32_t x = vx(v);
+    int32_t y = vy(v);
+    uint8_t tx = tcx(tc);
+    uint8_t ty = tcy(tc);
+
+    TexturedPoint p1 = {
+        x + drawing_offset_x, y + drawing_offset_y,
+        tx, ty
+    };
+    TexturedPoint p2 = {
+        x + drawing_offset_x + width + 1, y + drawing_offset_y,
+        tx + width, ty
+    };
+    TexturedPoint p3 = {
+        x + drawing_offset_x, y + drawing_offset_y + height + 1,
+        tx, ty + height
+    };
+    TexturedPoint p4 = {
+        x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
+        tx + width, ty + height
+    };
+
+    InternalTexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
+    InternalTexturedTriangle internal_triangle2(p2, p3, p4, texpage, palette);
+    draw_triangle<InternalTexturedTriangle>(internal_triangle);
+    draw_triangle<InternalTexturedTriangle>(internal_triangle2);
+}
+
 template<typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     if (!t.valid()) {

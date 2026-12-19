@@ -943,46 +943,28 @@ void GPU::GP0Rectangle() {
     bool semi_transparent = gp0Command & 0x02;
     bool raw_texture = gp0Command & 0x01;
 
-    LOGL_GPU(LogLevel::TRACE, "GP0 - Rectangle({}, {}, {}, {})",
+    LOGL_GPU(LogLevel::INFO, "GP0 - Rectangle({}, {}, {}, {})",
                               size,
                               texture ? "textured" : "untextured",
                               semi_transparent ? "semi-transparent" : "opaque",
                               raw_texture ? "raw texture" : "texture blending");
 
-    Color c(gp0);
     uint16_t width = (size == 0) ? (gp0Parameters[texture ? 2 : 1] & 0xFFFF)
                                  : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
     uint16_t height = (size == 0) ? (gp0Parameters[texture ? 2 : 1] >> 16)
                                   : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
 
-    Vertex v1(gp0Parameters[0]); // upper-left edge
-    Vertex v2(v1.x + width, v1.y);
-    Vertex v3(v1.x, v1.y + height);
-    Vertex v4(v1.x + width, v1.y + height);
+    uint32_t c = gp0 & 0x00FF'FFFF;
+    uint32_t v = gp0Parameters[0];
 
-    // Handle semi-transparency and texture blending
     if (texture) {
+        uint32_t tc = gp0Parameters[1];
         uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
-        uint16_t palette = gp0Parameters[1] >> 16;
-
-        // TODO Handle texture coordinates larger than 255 (repeat instead of stretch)
-        TextureCoordinate tc1(gp0Parameters[1] & 0xFFFF);
-        TextureCoordinate tc2(tc1.x + width, tc1.y);
-        TextureCoordinate tc3(tc1.x, tc1.y + height);
-        TextureCoordinate tc4(tc1.x + width, tc1.y + height);
-
-        TexturedTriangle t(c, v1, tc1, v2, tc2, v3, tc3, texpage, palette);
-        TexturedTriangle t2(c, v2, tc2, v3, tc3, v4, tc4, texpage, palette);
-
-        renderer->drawTexturedTriangle(t);
-        renderer->drawTexturedTriangle(t2);
-
+        uint16_t palette = tc >> 16;
+        renderer->draw_textured_rectangle(v, width, height, c, tc, palette, texpage,
+                                          raw_texture, semi_transparent);
     } else {
-        Triangle t(v1, c, v2, c, v3, c);
-        Triangle t2(v2, c, v3, c, v4, c);
-
-        renderer->drawTriangle(t);
-        renderer->drawTriangle(t2);
+        renderer->draw_rectangle(v, width, height, c, semi_transparent);
     }
 }
 

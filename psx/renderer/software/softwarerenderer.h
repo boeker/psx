@@ -63,8 +63,9 @@ public:
 
     void draw_rectangle(uint32_t v, uint16_t width, uint16_t height,
                         uint32_t c, bool semi_transparency);
-    void draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
-                                 uint16_t tc, uint16_t palette, uint16_t texpage,
+    void draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
+                                 uint32_t c, uint16_t tc,
+                                 uint16_t palette, uint16_t texpage,
                                  bool raw_texture, bool semi_transparency);
 
     inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
