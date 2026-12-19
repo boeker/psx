@@ -252,6 +252,18 @@ uint8_t tcy(uint16_t tc) {
 }
 }
 
+void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
+    uint32_t x = v & 0x0000'FFFF;
+    uint32_t y = (v >> 16) & 0x0000'FFFF;
+    uint16_t col = ((c >> 3) << 0) | ((c >> 11) << 5) | ((c >> 19) << 10);
+
+    for (uint32_t i = x; i < x + width; ++i) {
+        for (uint32_t j = y; j < y + height; ++j) {
+            vram_write(i, j, col);
+        }
+    }
+}
+
 void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                      bool semi_transparency) {
     draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);

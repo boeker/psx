@@ -769,19 +769,16 @@ void GPU::GP0ClearCache() {
 
 void GPU::GP0FillRectangleInVRAM() {
     // 0x02
-    Color c(gp0);
+    uint32_t c = gp0;
+    uint32_t v = gp0Parameters[0];
 
-    uint32_t topLeft = gp0Parameters[0];
-    uint32_t topLeftX = topLeft & 0xFFFF;
-    uint32_t topLeftY = (topLeft >> 16) & 0xFFFF;
+    uint32_t size = gp0Parameters[1];
+    uint32_t width = size & 0xFFFF;
+    uint32_t height = (size >> 16) & 0xFFFF;
 
-    uint32_t widthAndHeight = gp0Parameters[1];
-    uint32_t width = widthAndHeight & 0xFFFF;
-    uint32_t height = (widthAndHeight >> 16) & 0xFFFF;
+    LOGL_GPU(LogLevel::TRACE, "GP0 - FillRectangleInVRAM({}, {}, {}, {})", c, width, height);
 
-    LOGL_GPU(LogLevel::TRACE, "GP0 - FillRectangleInVRAM({}, {}, {}, {}, {})", c, topLeftX, topLeftY, width, height);
-
-    renderer->fillRectangleInVRAM(c, topLeftX, topLeftY, width, height);
+    renderer->fill_rectangle(v, c, width, height);
 }
 
 void GPU::GP0Mystery() {
