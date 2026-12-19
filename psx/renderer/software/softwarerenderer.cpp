@@ -234,44 +234,6 @@ void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
     display_area_24_bit = enable_24_bit;
 }
 
-void SoftwareRenderer::drawTriangle(const Triangle &triangle) {
-    LOGL_RND(LogLevel::TRACE, "drawTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
-    ShadedPoint a = {
-        triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
-        triangle.c1.r, triangle.c1.g, triangle.c1.b
-    };
-    ShadedPoint b = {
-        triangle.v2.x + drawing_offset_x, triangle.v2.y + drawing_offset_y,
-        triangle.c2.r, triangle.c2.g, triangle.c2.b
-    };
-    ShadedPoint c = {
-        triangle.v3.x + drawing_offset_x, triangle.v3.y + drawing_offset_y,
-        triangle.c3.r, triangle.c3.g, triangle.c3.b
-    };
-    InternalShadedTriangle shaded_triangle(a, b, c);
-
-    draw_triangle<InternalShadedTriangle>(shaded_triangle);
-}
-
-void SoftwareRenderer::drawTexturedTriangle(const TexturedTriangle &triangle) {
-    LOGL_RND(LogLevel::TRACE, "drawTexturedTriangle({},{},{})", triangle.v1, triangle.v2, triangle.v3);
-    TexturedPoint a = {
-        triangle.v1.x + drawing_offset_x, triangle.v1.y + drawing_offset_y,
-        triangle.tc1.x, triangle.tc1.y
-    };
-    TexturedPoint b = {
-        triangle.v2.x + drawing_offset_x, triangle.v2.y + drawing_offset_y,
-        triangle.tc2.x, triangle.tc2.y
-    };
-    TexturedPoint c = {
-        triangle.v3.x + drawing_offset_x, triangle.v3.y + drawing_offset_y,
-        triangle.tc3.x, triangle.tc3.y
-    };
-
-    InternalTexturedTriangle internal_triangle(a, b, c, triangle.texpage, triangle.palette);
-    draw_triangle<InternalTexturedTriangle>(internal_triangle);
-}
-
 namespace {
 int16_t vx(uint32_t v) {
     return Bit::extendSign11To16(v & 0x000007FF);

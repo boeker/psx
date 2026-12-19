@@ -36,9 +36,6 @@ public:
     void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
     void set_display_area_color_depth(bool enable_24_bit);
 
-    void drawTriangle(const Triangle &triangle);
-    void drawTexturedTriangle(const TexturedTriangle &triangle);
-
     // Rewrite below
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                        bool semi_transparency);
