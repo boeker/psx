@@ -94,9 +94,6 @@ void SoftwareRenderer::reset() {
     display_area_24_bit = false;
 }
 
-void SoftwareRenderer::clear() {
-}
-
 void SoftwareRenderer::computeViewport() {
     // compute where to place vram framebuffer on screen
     int windowHeight = screen->getHeight();
@@ -191,14 +188,6 @@ void SoftwareRenderer::swapBuffers() {
         // swap buffers
         vramViewer->swapBuffers();
     }
-}
-
-void SoftwareRenderer::writeToVRAM(uint32_t x, uint32_t y, uint16_t value) {
-    ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
-}
-
-uint16_t SoftwareRenderer::readFromVRAM(uint32_t x, uint32_t y) {
-    return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
 }
 
 void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {

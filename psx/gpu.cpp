@@ -301,9 +301,9 @@ void GPU::receiveGP0Data(uint32_t word) {
             LOGL_GPU(LogLevel::DEBUG, "Transfering word: 0x{:08X}", word);
 
 
-            renderer->writeToVRAM(destinationCurrentX, destinationCurrentY, (uint16_t)(word & 0x0000FFFF));
+            renderer->vram_write(destinationCurrentX, destinationCurrentY, (uint16_t)(word & 0x0000FFFF));
             advanceCurrentDestinationPosition();
-            renderer->writeToVRAM(destinationCurrentX, destinationCurrentY, (uint16_t)(word >> 16));
+            renderer->vram_write(destinationCurrentX, destinationCurrentY, (uint16_t)(word >> 16));
             advanceCurrentDestinationPosition();
 
             transferToVRAMRemainingWords--;
@@ -348,9 +348,9 @@ uint32_t GPU::sendGP0Data() {
                 LOGL_GPU(LogLevel::TRACE, "State::IDLE");
             }
 
-            value2 = renderer->readFromVRAM(sourceCurrentX, sourceCurrentY);
+            value2 = renderer->vram_read(sourceCurrentX, sourceCurrentY);
             advanceCurrentSourcePosition();
-            value1 = renderer->readFromVRAM(sourceCurrentX, sourceCurrentY);
+            value1 = renderer->vram_read(sourceCurrentX, sourceCurrentY);
             advanceCurrentSourcePosition();
 
             return (value1 << 16) | value2;
@@ -980,7 +980,7 @@ void GPU::GP0CopyRectangle() {
     // TODO respect mask
     for (uint32_t x = 0; x < sizeX; ++x) {
         for (uint32_t y = 0; y < sizeY; ++y) {
-            renderer->writeToVRAM(destinationX + x, destinationY + y, renderer->readFromVRAM(sourceX + x, sourceY + y));
+            renderer->vram_write(destinationX + x, destinationY + y, renderer->vram_read(sourceX + x, sourceY + y));
         }
     }
 }

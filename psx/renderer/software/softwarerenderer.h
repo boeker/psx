@@ -17,27 +17,49 @@ public:
     SoftwareRenderer(Screen *screen, Screen *vramViewer);
     virtual ~SoftwareRenderer();
 
-    void initialize();
+    /*
+     * OS <-> Renderer API
+     * (Uploading PSX display area/VRAM to OpenGL frambuffer etc.)
+     */
 
+    // Set the Screen object for rendering the whole VRAM to
     void installVRAMViewer(Screen *vramViewer);
-
-    void reset();
-    void clear();
-    void computeViewport();
-    void computeVRAMViewport();
+    // Initialize OpenGL textures etc. used
+    void initialize();
+    // Upload PSX display area/VRAM and swap buffers
     void swapBuffers();
 
-    void writeToVRAM(uint32_t line, uint32_t pos, uint16_t value);
-    uint16_t readFromVRAM(uint32_t line, uint32_t pos);
+private:
+    // Helper functions used in swapBuffers
+    void computeViewport();
+    void computeVRAMViewport();
 
+public:
+    /*
+     * GPU <-> Renderer Emulation API
+     */
+
+    // Resets internal emulation state (and nothing else)
+    void reset();
+
+    // GPU settings that affect rendering
     void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
     void set_drawing_offset(int32_t x, int32_t y);
     void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
     void set_display_area_color_depth(bool enable_24_bit);
 
-    // Rewrite below
+    // VRAM manipulation
+    inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
+        ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
+    }
+
+    inline uint16_t vram_read (uint32_t x, uint32_t y) {
+        return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
+    }
+
     void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
 
+    // Drawing
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                        bool semi_transparency);
     void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
@@ -65,16 +87,6 @@ public:
                                  uint32_t c, uint16_t tc,
                                  uint16_t palette, uint16_t texpage,
                                  bool raw_texture, bool semi_transparency);
-
-    inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
-        ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
-    }
-
-    inline uint16_t vram_read (uint32_t x, uint32_t y) {
-        return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
-    }
-    
-    // Rewrite above
 
 private:
     template<typename TriangleType>
