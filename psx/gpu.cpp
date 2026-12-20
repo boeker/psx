@@ -901,10 +901,10 @@ void GPU::GP0Line() {
     std::vector<uint32_t> v;
     for (uint32_t t = 0; t < gp0.size();) {
         if (shading || t == 0) {
-            c.emplace_back(gp0[t++]);
+            c.push_back(gp0[t++]);
         }
 
-        v.emplace_back(gp0[t++]);
+        v.push_back(gp0[t++]);
     }
 
     if (shading) {
