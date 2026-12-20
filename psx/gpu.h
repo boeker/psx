@@ -116,10 +116,9 @@ private:
     // Write GP0     Send GP0 Commands/Packets (Rendering and VRAM Access)
     // Read  GPUREAD Receive responses to GP0(C0h) and GP1(10h) commands
     CommandQueue queue;
-    uint32_t gp0;
-    uint8_t gp0Command;
-    uint8_t neededParams;
-    std::vector<uint32_t> gp0Parameters;
+    std::vector<uint32_t> gp0; // GP0 command word and parameters taken from queue
+    uint8_t gp0_command; // Current GP0 command, extracted from gp0[0]
+    uint8_t gp0_needed_params; // Number of required parameters for current command (incl. command)
 
     // transfer to VRAM
     uint32_t transferToVRAMRemainingWords;
@@ -215,8 +214,8 @@ private:
 
     // GPU commands
     typedef void (GPU::*Command) ();
-    static const Command gp0Commands[];
-    static const uint8_t gp0ParameterNumbers[];
+    static const Command gp0_command_table[];
+    static const uint8_t gp0_param_table[];
 
     void GP0Unknown();
 

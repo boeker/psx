@@ -109,8 +109,11 @@ void GPU::reset() {
     frame_count = 0;
     verticalBlankOccurred = false;
 
-    gp0 = 0;
     queue.clear();
+    gp0.clear();
+    gp0_command = 0;
+    gp0_needed_params = 0;
+
     gpuReadResponse = 0;
 
     gp1 = 0;
@@ -150,11 +153,10 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
         switch (state) {
             case State::IDLE:
                 if (!queue.isEmpty()) {
-                    gp0 = queue.pop();
-                    gp0Command = gp0 >> 24;
-
-                    gp0Parameters.clear();
-                    neededParams = gp0ParameterNumbers[gp0Command];
+                    gp0.clear();
+                    gp0.push_back(queue.pop());
+                    gp0_command = gp0[0] >> 24;
+                    gp0_needed_params = gp0_param_table[gp0_command];
 
                     state = WAITING_FOR_FIXED_GP0_PARAMS;
 
@@ -164,11 +166,11 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                 break;
 
             case State::WAITING_FOR_FIXED_GP0_PARAMS:
-                while (gp0Parameters.size() < neededParams && !queue.isEmpty()) {
-                    gp0Parameters.push_back(queue.pop());
+                while (gp0.size() < gp0_needed_params && !queue.isEmpty()) {
+                    gp0.push_back(queue.pop());
                 }
-                if (gp0Parameters.size() == neededParams) {
-                    if ((gp0Command & 0xE8) == 0x48) { // Poly-line command
+                if (gp0.size() == gp0_needed_params) {
+                    if ((gp0_command & 0xE8) == 0x48) { // Poly-line command
                         state = WAITING_FOR_DYNAMIC_GP0_PARAMS;
 
                     } else {
@@ -182,15 +184,13 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
 
             case State::WAITING_FOR_DYNAMIC_GP0_PARAMS:
                 while (!queue.isEmpty()) {
-                    gp0Parameters.push_back(queue.pop());
-                    if (gp0Parameters.back() == 0x5555'5555
-                        || gp0Parameters.back() == 0x5000'5000) {
+                    gp0.push_back(queue.pop());
+                    if (gp0.back() == 0x5555'5555 || gp0.back() == 0x5000'5000) {
                         break;
                     }
                 }
-                if (!gp0Parameters.empty() && (gp0Parameters.back() == 0x5555'5555
-                                               || gp0Parameters.back() == 0x5000'5000)) {
-                    gp0Parameters.pop_back();
+                if (gp0.back() == 0x5555'5555 || gp0.back() == 0x5000'5000) {
+                    gp0.pop_back();
                     state = EXECUTING_CP0;
 
                 } else {
@@ -200,7 +200,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
 
             case State::EXECUTING_CP0:
                 state = State::IDLE;
-                (this->*gp0Commands[gp0Command])();
+                (this->*gp0_command_table[gp0_command])();
                 break;
 
             case State::TRANSFER_TO_CPU:
@@ -624,7 +624,7 @@ void GPU::update_display_area_color_depth() {
     renderer->set_display_area_color_depth(enable_24_bit);
 }
 
-const GPU::Command GPU::gp0Commands[] = {
+const GPU::Command GPU::gp0_command_table[] = {
     // 0x00
     &GPU::GP0NOP,
     &GPU::GP0ClearCache,
@@ -723,38 +723,37 @@ const GPU::Command GPU::gp0Commands[] = {
     &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown, &GPU::GP0Unknown,
 };
 
-const uint8_t GPU::gp0ParameterNumbers[] = {
+const uint8_t GPU::gp0_param_table[] = {
     // 0x00
-    0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     // 0x10
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     // 0x20 - 0x3F: Polygon
-    3, 3, 3, 3, 6, 6, 6, 6, 4, 4, 4, 4, 8, 8, 8, 8,
-    5, 5, 5, 5, 8, 8, 8, 8, 7, 7, 7, 7, 11, 11, 11, 11,
+    4, 4, 4, 4, 7, 7, 7, 7, 5, 5, 5, 5, 9, 9, 9, 9,
+    6, 6, 6, 6, 9, 9, 9, 9, 8, 8, 8, 8, 12, 12, 12, 12,
     // 0x40 - 0x5F: Line
-    2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1,
     3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2,
+    4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3,
     // 0x60 - 0x7F: Rectangle
-    2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1, 2, 2, 2, 2,
-    1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2,
+    3, 3, 3, 3, 4, 4, 4, 4, 2, 2, 2, 2, 3, 3, 3, 3,
+    2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3,
     // 0x80 - 0x9F: Copy rectangle
-    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     // 0xA0 - 0xBF: Copy rectangle to VRAM
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
     // 0xC0 - 0xDF: Copy rectangle from VRAM
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
     // 0xE0
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     // 0xF0
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 };
 
 void GPU::GP0Unknown() {
-    uint8_t command = gp0 >> 24;
-    throw exceptions::UnknownGPUCommandError(std::format("GP0: 0x{:08X}, command 0x{:02X}", gp0, command));
+    throw exceptions::UnknownGPUCommandError(std::format("GP0: 0x{:08X}, command 0x{:02X}", gp0[0], gp0_command));
 }
 
 void GPU::GP0NOP() {
@@ -769,10 +768,10 @@ void GPU::GP0ClearCache() {
 
 void GPU::GP0FillRectangleInVRAM() {
     // 0x02
-    uint32_t c = gp0;
-    uint32_t v = gp0Parameters[0];
+    uint32_t c = gp0[0];
+    uint32_t v = gp0[1];
 
-    uint32_t size = gp0Parameters[1];
+    uint32_t size = gp0[2];
     uint32_t width = size & 0xFFFF;
     uint32_t height = (size >> 16) & 0xFFFF;
 
@@ -805,27 +804,24 @@ void GPU::GP0Polygon() {
     // - no texture + raw texture: raw texture makes no sense, should be texture-blending if present
     // - texture + raw texture + shading: shading makes no sense, command has useless color parameters for shading that are not used
 
-    bool shading = gp0Command & 0x10;
-    bool four_points = gp0Command & 0x08;
-    bool texture = gp0Command & 0x04;
-    bool semi_transparent = gp0Command & 0x02;
-    bool raw_texture = gp0Command & 0x01;
+    bool shading = gp0_command & 0x10;
+    bool four_points = gp0_command & 0x08;
+    bool texture = gp0_command & 0x04;
+    bool semi_transparent = gp0_command & 0x02;
+    bool raw_texture = gp0_command & 0x01;
 
     std::vector<uint32_t> c;
     std::vector<uint32_t> v;
     std::vector<uint32_t> tc; // Use uint32_t to also store palette and texpage
-
-    c.emplace_back(gp0);
-    for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
-        v.emplace_back(gp0Parameters[t]);
-
+    for (uint32_t t = 0; t < gp0.size();) {
+        if (shading || t == 0) {
+            c.push_back(gp0[t++]);
+        }
+        v.push_back(gp0[t++]);
         if (texture) {
-            tc.emplace_back(gp0Parameters[++t]);
+            tc.push_back(gp0[t++]);
         }
 
-        if (shading && t + 1 < gp0Parameters.size()) { // color comes before vertex, but color 0 is in command
-            c.emplace_back(gp0Parameters[++t]);
-        }
     }
 
     LOGL_GPU(LogLevel::TRACE, "GP0 - Polygon({}, {}, {}, {}, {})",
@@ -892,9 +888,9 @@ void GPU::GP0Line() {
     // this method is called
 
 
-    bool shading = gp0Command & 0x10;
-    bool poly_line = gp0Command & 0x08;
-    bool semi_transparent = gp0Command & 0x02;
+    bool shading = gp0_command & 0x10;
+    bool poly_line = gp0_command & 0x08;
+    bool semi_transparent = gp0_command & 0x02;
 
     LOGL_GPU(LogLevel::TRACE, "GP0 - Line({}, {}, {})",
                               shading ? "shaded" : "unshaded",
@@ -903,14 +899,12 @@ void GPU::GP0Line() {
 
     std::vector<uint32_t> c;
     std::vector<uint32_t> v;
-
-    c.emplace_back(gp0);
-    for (uint32_t t = 0; t < gp0Parameters.size(); ++t) {
-        v.emplace_back(gp0Parameters[t]);
-
-        if (shading) {
-            c.emplace_back(gp0Parameters[++t]);
+    for (uint32_t t = 0; t < gp0.size();) {
+        if (shading || t == 0) {
+            c.emplace_back(gp0[t++]);
         }
+
+        v.emplace_back(gp0[t++]);
     }
 
     if (shading) {
@@ -935,10 +929,10 @@ void GPU::GP0Rectangle() {
     // 1: 0 = opaque, 1 = semi-transparent
     // 0: 0 = texture-blending if present, 1 = raw texture
 
-    uint8_t size = (gp0Command & 0x18) >> 3;
-    bool texture = gp0Command & 0x04;
-    bool semi_transparent = gp0Command & 0x02;
-    bool raw_texture = gp0Command & 0x01;
+    uint8_t size = (gp0_command & 0x18) >> 3;
+    bool texture = gp0_command & 0x04;
+    bool semi_transparent = gp0_command & 0x02;
+    bool raw_texture = gp0_command & 0x01;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - Rectangle({}, {}, {}, {})",
                               size,
@@ -946,16 +940,16 @@ void GPU::GP0Rectangle() {
                               semi_transparent ? "semi-transparent" : "opaque",
                               raw_texture ? "raw texture" : "texture blending");
 
-    uint16_t width = (size == 0) ? (gp0Parameters[texture ? 2 : 1] & 0xFFFF)
+    uint16_t width = (size == 0) ? (gp0[texture ? 3 : 2] & 0xFFFF)
                                  : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
-    uint16_t height = (size == 0) ? (gp0Parameters[texture ? 2 : 1] >> 16)
+    uint16_t height = (size == 0) ? (gp0[texture ? 3 : 2] >> 16)
                                   : ((size == 1) ? 1 : ((size == 2) ? 8 : 16));
 
-    uint32_t c = gp0 & 0x00FF'FFFF;
-    uint32_t v = gp0Parameters[0];
+    uint32_t c = gp0[0] & 0x00FF'FFFF;
+    uint32_t v = gp0[1];
 
     if (texture) {
-        uint32_t tc = gp0Parameters[1];
+        uint32_t tc = gp0[2];
         uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
         uint16_t palette = tc >> 16;
         renderer->draw_textured_rectangle(v, width, height, c, tc, palette, texpage,
@@ -967,9 +961,9 @@ void GPU::GP0Rectangle() {
 
 void GPU::GP0CopyRectangle() {
     // 0x80
-    uint32_t sourceCoord = gp0Parameters[0];
-    uint32_t destinationCoord = gp0Parameters[1];
-    uint32_t widthAndHeight = gp0Parameters[2];
+    uint32_t sourceCoord = gp0[1];
+    uint32_t destinationCoord = gp0[2];
+    uint32_t widthAndHeight = gp0[3];
 
     uint32_t sourceX = sourceCoord & 0x0000FFFF;
     uint32_t sourceY = sourceCoord >> 16;
@@ -994,8 +988,8 @@ void GPU::GP0CopyRectangle() {
 
 void GPU::GP0CopyRectangleToVRAM() {
     // 0xA0
-    uint32_t destinationCoord = gp0Parameters[0];
-    uint32_t widthAndHeight = gp0Parameters[1];
+    uint32_t destinationCoord = gp0[1];
+    uint32_t widthAndHeight = gp0[2];
 
     destinationX = destinationCoord & 0x0000FFFF;
     destinationY = destinationCoord >> 16;
@@ -1018,8 +1012,8 @@ void GPU::GP0CopyRectangleToVRAM() {
 
 void GPU::GP0CopyRectangleVRAMToCPU() {
     // 0xC0
-    uint32_t sourceCoord = gp0Parameters[0];
-    uint32_t widthAndHeight = gp0Parameters[1];
+    uint32_t sourceCoord = gp0[1];
+    uint32_t widthAndHeight = gp0[2];
 
     sourceX = sourceCoord & 0x0000FFFF;
     sourceY = sourceCoord >> 16;
@@ -1058,26 +1052,26 @@ void GPU::GP0DrawModeSetting() {
     LOGL_GPU(LogLevel::INFO, "GP0 - DrawModeSetting");
 
 
-    gpuStatusRegister = (gpuStatusRegister & 0xFFFFFC00) | (gp0 & 0x000003FF);
-    gpuStatusRegister = (gpuStatusRegister & ~(1 << 15)) | ((gp0 & (1 << 11)) << 4);
-    texturedRectangleXFlip = (gp0 & (1 << 12));
-    texturedRectangleYFlip = (gp0 & (1 << 13));
+    gpuStatusRegister = (gpuStatusRegister & 0xFFFFFC00) | (gp0[0] & 0x000003FF);
+    gpuStatusRegister = (gpuStatusRegister & ~(1 << 15)) | ((gp0[0] & (1 << 11)) << 4);
+    texturedRectangleXFlip = (gp0[0] & (1 << 12));
+    texturedRectangleYFlip = (gp0[0] & (1 << 13));
 }
 
 void GPU::GP0TextureWindowSetting() {
     // 0xE2
-    this->textureWindowMaskX = gp0 & 0x1F;
-    this->textureWindowMaskY = (gp0 >> 5) & 0x1F;
-    this->textureWindowOffsetX = (gp0 >> 10) & 0x1F;
-    this->textureWindowOffsetY = (gp0 >> 15) & 0x1F;
+    this->textureWindowMaskX = gp0[0] & 0x1F;
+    this->textureWindowMaskY = (gp0[0] >> 5) & 0x1F;
+    this->textureWindowOffsetX = (gp0[0] >> 10) & 0x1F;
+    this->textureWindowOffsetY = (gp0[0] >> 15) & 0x1F;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - TextureWindowSetting({:d}, {:d}, {:d}, {:d})", this->textureWindowMaskX, this->textureWindowMaskY, this->textureWindowOffsetX, this->textureWindowOffsetY);
 }
 
 void GPU::GP0SetDrawingAreaTopLeft() {
     // 0xE3
-    uint32_t xCoord = gp0 & 0x3FF;
-    uint32_t yCoord = (gp0 >> 10) & 0x1FF;
+    uint32_t xCoord = gp0[0] & 0x3FF;
+    uint32_t yCoord = (gp0[0] >> 10) & 0x1FF;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingAreaTopLeft({:d}, {:d})", xCoord, yCoord);
 
@@ -1089,8 +1083,8 @@ void GPU::GP0SetDrawingAreaTopLeft() {
 
 void GPU::GP0SetDrawingAreaBottomRight() {
     // 0xE4
-    uint32_t xCoord = gp0 & 0x3FF;
-    uint32_t yCoord = (gp0 >> 10) & 0x1FF;
+    uint32_t xCoord = gp0[0] & 0x3FF;
+    uint32_t yCoord = (gp0[0] >> 10) & 0x1FF;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingAreaBottomRight({:d}, {:d})", xCoord, yCoord);
 
@@ -1102,8 +1096,8 @@ void GPU::GP0SetDrawingAreaBottomRight() {
 
 void GPU::GP0SetDrawingOffset() {
     // 0xE5
-    uint32_t xOffset = gp0 & 0x7FF;
-    uint32_t yOffset = (gp0 >> 11) & 0x7FF;
+    uint32_t xOffset = gp0[0] & 0x7FF;
+    uint32_t yOffset = (gp0[0] >> 11) & 0x7FF;
 
     int32_t signedXOffset = ((xOffset >> 10) ? 0xFFFFF800 : 0x00000000) | xOffset;
     int32_t signedYOffset = ((yOffset >> 10) ? 0xFFFFF800 : 0x00000000) | yOffset;
@@ -1116,8 +1110,8 @@ void GPU::GP0SetDrawingOffset() {
 
 void GPU::GP0MaskBitSetting() {
     // 0xE6
-    uint8_t setMaskWhileDrawing = gp0 & 1;
-    uint8_t checkMaskBeforeDraw = (gp0 >> 1) & 1;
+    uint8_t setMaskWhileDrawing = gp0[0] & 1;
+    uint8_t checkMaskBeforeDraw = (gp0[0] >> 1) & 1;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - MaskBitSetting({:01b}, {:01b})", setMaskWhileDrawing, checkMaskBeforeDraw);
 
