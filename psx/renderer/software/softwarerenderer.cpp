@@ -409,6 +409,14 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
     draw_triangle<InternalTexturedTriangle>(internal_triangle2);
 }
 
+namespace {
+
+int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
+    return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
+}
+
+}
+
 template<typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     if (!t.valid()) {

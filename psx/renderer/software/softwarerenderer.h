@@ -13,14 +13,29 @@ namespace PSX {
 class Screen;
 
 class SoftwareRenderer {
+private:
+    /*
+     * OS <-> Renderer
+     * (Uploading PSX display area/VRAM to OpenGL frambuffer etc.)
+     */
+
+    Screen *screen;
+    Screen *vramViewer;
+
+    unsigned int vramFramebuffer;
+    unsigned int vramTexture;
+
+    unsigned int screenFramebuffer;
+    unsigned int screenTexture;
+
+    int viewportX, viewportY;
+    int viewportWidth, viewportHeight;
+    int vramViewportX, vramViewportY;
+    int vramViewportWidth, vramViewportHeight;
+
 public:
     SoftwareRenderer(Screen *screen, Screen *vramViewer);
     virtual ~SoftwareRenderer();
-
-    /*
-     * OS <-> Renderer API
-     * (Uploading PSX display area/VRAM to OpenGL frambuffer etc.)
-     */
 
     // Set the Screen object for rendering the whole VRAM to
     void installVRAMViewer(Screen *vramViewer);
@@ -30,15 +45,32 @@ public:
     void swapBuffers();
 
 private:
-    // Helper functions used in swapBuffers
+    // Internal helper functions used in swapBuffers
     void computeViewport();
     void computeVRAMViewport();
 
-public:
+private:
     /*
-     * GPU <-> Renderer Emulation API
+     * GPU <-> Renderer (Emulation)
      */
 
+    uint8_t *vram;
+
+    uint32_t drawing_area_top_left_x;
+    uint32_t drawing_area_top_left_y;
+    uint32_t drawing_area_bot_right_x;
+    uint32_t drawing_area_bot_right_y;
+
+    int32_t drawing_offset_x;
+    int32_t drawing_offset_y;
+
+    uint32_t display_area_top_left_x;
+    uint32_t display_area_top_left_y;
+    uint32_t display_area_width;
+    uint32_t display_area_height;
+    bool display_area_24_bit;
+
+public:
     // Resets internal emulation state (and nothing else)
     void reset();
 
@@ -89,12 +121,9 @@ public:
                                  bool raw_texture, bool semi_transparency);
 
 private:
+    // Internal helpers
     template<typename TriangleType>
     void draw_triangle(const TriangleType& t);
-
-    inline static int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
-        return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
-    }
 
     template <typename T>
     static inline T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
@@ -177,36 +206,6 @@ private:
             vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now
         }
     }
-
-private:
-    Screen *screen;
-    Screen *vramViewer;
-    uint8_t *vram;
-
-    unsigned int vramFramebuffer;
-    unsigned int vramTexture;
-
-    unsigned int screenFramebuffer;
-    unsigned int screenTexture;
-
-    int viewportX, viewportY;
-    int viewportWidth, viewportHeight;
-    int vramViewportX, vramViewportY;
-    int vramViewportWidth, vramViewportHeight;
-
-    uint32_t drawing_area_top_left_x;
-    uint32_t drawing_area_top_left_y;
-    uint32_t drawing_area_bot_right_x;
-    uint32_t drawing_area_bot_right_y;
-
-    int32_t drawing_offset_x;
-    int32_t drawing_offset_y;
-
-    uint32_t display_area_top_left_x;
-    uint32_t display_area_top_left_y;
-    uint32_t display_area_width;
-    uint32_t display_area_height;
-    bool display_area_24_bit;
 };
 
 }
