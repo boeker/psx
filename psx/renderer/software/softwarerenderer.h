@@ -81,11 +81,11 @@ public:
     void set_display_area_color_depth(bool enable_24_bit);
 
     // VRAM manipulation
-    inline void vram_write(uint32_t x, uint32_t y, uint16_t value) {
+    void vram_write(uint32_t x, uint32_t y, uint16_t value) {
         ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
     }
 
-    inline uint16_t vram_read (uint32_t x, uint32_t y) {
+    uint16_t vram_read (uint32_t x, uint32_t y) {
         return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
     }
 
@@ -123,37 +123,17 @@ public:
 private:
     // Internal helpers
     template<typename TriangleType>
+    void draw_pixel(const TriangleType& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    template<typename TriangleType>
     void draw_triangle(const TriangleType& t);
 
-    template <typename T>
-    static inline T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
-        return alpha * a + beta * b + gamma * c + 0.5;
-    }
-
-    struct ShadedPoint {
+    struct ColoredPoint {
         int32_t x;
         int32_t y;
         uint32_t r;
         uint32_t g;
         uint32_t b;
     };
-
-    struct InternalShadedTriangle {
-        ShadedPoint a;
-        ShadedPoint b;
-        ShadedPoint c;
-
-        bool valid() const {
-            return true;
-        }
-    };
-
-    inline void draw_pixel(int32_t x, int32_t y, double alpha, double beta, double gamma, const InternalShadedTriangle& t) {
-        uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
-        uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
-        uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
-        vram_write(x, y, ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10));
-    }
 
     struct TexturedPoint {
         int32_t x;
@@ -162,7 +142,17 @@ private:
         int32_t ty;
     };
 
-    struct InternalTexturedTriangle {
+    struct ShadedTriangle {
+        ColoredPoint a;
+        ColoredPoint b;
+        ColoredPoint c;
+
+        bool valid() const {
+            return true;
+        }
+    };
+
+    struct TexturedTriangle {
         TexturedPoint a;
         TexturedPoint b;
         TexturedPoint c;
@@ -176,7 +166,7 @@ private:
         uint32_t xPalette;
         uint32_t yPalette;
 
-        InternalTexturedTriangle(const TexturedPoint& a, const TexturedPoint& b, const TexturedPoint& c,
+        TexturedTriangle(const TexturedPoint& a, const TexturedPoint& b, const TexturedPoint& c,
                                  uint16_t texpage, uint16_t palette)
                 : a(a), b(b), c(c) {
             xBase = (texpage & 0xF) * 64; // in halfwords
@@ -193,19 +183,6 @@ private:
             return texturePageColors == 0; // 4-bit colors, everything else not implemented yet
         }
     };
-
-    inline void draw_pixel(int32_t x, int32_t y, double alpha, double beta, double gamma, const InternalTexturedTriangle& t) {
-        int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
-        int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
-
-        uint16_t halfword = vram_read(t.xBase + (tx / 4), t.yBase + ty);
-        uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
-        uint16_t color = vram_read(t.xPalette + textureIndex, t.yPalette);
-
-        if (color) { // nothing, not even semiTransparency set -> transparent
-            vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now
-        }
-    }
 };
 
 }

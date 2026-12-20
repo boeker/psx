@@ -12,6 +12,35 @@
 
 using namespace util;
 
+namespace {
+
+int16_t vx(uint32_t v) {
+    return Bit::extendSign11To16(v & 0x000007FF);
+}
+
+int16_t vy(uint32_t v) {
+    return Bit::extendSign11To16((v >> 16) & 0x000007FF);
+}
+
+uint8_t tcx(uint16_t tc) {
+    return tc;
+}
+
+uint8_t tcy(uint16_t tc) {
+    return tc >> 8;
+}
+
+template<typename T>
+T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
+    return alpha * a + beta * b + gamma * c + 0.5;
+}
+
+int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
+    return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
+}
+
+}
+
 namespace PSX {
 
 SoftwareRenderer::SoftwareRenderer(Screen *screen, Screen *vramViewer)
@@ -20,6 +49,15 @@ SoftwareRenderer::SoftwareRenderer(Screen *screen, Screen *vramViewer)
     vram = new uint8_t[VRAM_SIZE];
     reset();
 }
+
+SoftwareRenderer::~SoftwareRenderer() {
+    delete[] vram;
+}
+
+void SoftwareRenderer::installVRAMViewer(Screen *vramViewer) {
+    this->vramViewer = vramViewer;
+}
+
 
 void SoftwareRenderer::initialize() {
     glCheckError();
@@ -66,67 +104,6 @@ void SoftwareRenderer::initialize() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     glCheckError();
-}
-
-SoftwareRenderer::~SoftwareRenderer() {
-    delete[] vram;
-}
-
-void SoftwareRenderer::installVRAMViewer(Screen *vramViewer) {
-    this->vramViewer = vramViewer;
-}
-
-void SoftwareRenderer::reset() {
-    std::memset(vram, 0, VRAM_SIZE);
-
-    drawing_area_top_left_x = 0;
-    drawing_area_top_left_y = 0;
-    drawing_area_bot_right_x = 639;
-    drawing_area_bot_right_y = 479;
-
-    drawing_offset_x = 0;
-    drawing_offset_y = 0;
-
-    display_area_top_left_x = 0;
-    display_area_top_left_y = 0;
-    display_area_width = 640;
-    display_area_height = 480;
-    display_area_24_bit = false;
-}
-
-void SoftwareRenderer::computeViewport() {
-    // compute where to place vram framebuffer on screen
-    int windowHeight = screen->getHeight();
-    int windowWidth = screen->getWidth();
-
-    int height = windowHeight;
-    int width = (windowHeight / 3) * 4;
-    if (width > windowWidth) {
-        height = (windowWidth / 4) * 3;
-        width = windowWidth;
-    }
-
-    viewportWidth = width;
-    viewportHeight = height;
-    viewportX = (windowWidth - width) / 2;
-    viewportY = (windowHeight - height) / 2;
-}
-
-void SoftwareRenderer::computeVRAMViewport() {
-    int windowHeight = vramViewer->getHeight();
-    int windowWidth = vramViewer->getWidth();
-
-    int height = windowHeight;
-    int width = windowHeight * 2;
-    if (width > windowWidth) {
-        height = windowWidth / 2;
-        width = windowWidth;
-    }
-
-    vramViewportWidth = width;
-    vramViewportHeight = height;
-    vramViewportX = (windowWidth - width) / 2;
-    vramViewportY = (windowHeight - height) / 2;
 }
 
 void SoftwareRenderer::swapBuffers() {
@@ -190,6 +167,60 @@ void SoftwareRenderer::swapBuffers() {
     }
 }
 
+void SoftwareRenderer::computeViewport() {
+    // compute where to place vram framebuffer on screen
+    int windowHeight = screen->getHeight();
+    int windowWidth = screen->getWidth();
+
+    int height = windowHeight;
+    int width = (windowHeight / 3) * 4;
+    if (width > windowWidth) {
+        height = (windowWidth / 4) * 3;
+        width = windowWidth;
+    }
+
+    viewportWidth = width;
+    viewportHeight = height;
+    viewportX = (windowWidth - width) / 2;
+    viewportY = (windowHeight - height) / 2;
+}
+
+void SoftwareRenderer::computeVRAMViewport() {
+    int windowHeight = vramViewer->getHeight();
+    int windowWidth = vramViewer->getWidth();
+
+    int height = windowHeight;
+    int width = windowHeight * 2;
+    if (width > windowWidth) {
+        height = windowWidth / 2;
+        width = windowWidth;
+    }
+
+    vramViewportWidth = width;
+    vramViewportHeight = height;
+    vramViewportX = (windowWidth - width) / 2;
+    vramViewportY = (windowHeight - height) / 2;
+}
+
+
+void SoftwareRenderer::reset() {
+    std::memset(vram, 0, VRAM_SIZE);
+
+    drawing_area_top_left_x = 0;
+    drawing_area_top_left_y = 0;
+    drawing_area_bot_right_x = 639;
+    drawing_area_bot_right_y = 479;
+
+    drawing_offset_x = 0;
+    drawing_offset_y = 0;
+
+    display_area_top_left_x = 0;
+    display_area_top_left_y = 0;
+    display_area_width = 640;
+    display_area_height = 480;
+    display_area_24_bit = false;
+}
+
 void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
     drawing_area_top_left_x = std::min(top_left_x, 1024U);
     drawing_area_top_left_y = std::min(top_left_y, 512U);
@@ -202,7 +233,6 @@ void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
     drawing_offset_y = y;
 }
 
-
 void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
     display_area_top_left_x = x;
     display_area_top_left_y = y;
@@ -213,24 +243,6 @@ void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, 
 
 void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
     display_area_24_bit = enable_24_bit;
-}
-
-namespace {
-int16_t vx(uint32_t v) {
-    return Bit::extendSign11To16(v & 0x000007FF);
-}
-
-int16_t vy(uint32_t v) {
-    return Bit::extendSign11To16((v >> 16) & 0x000007FF);
-}
-
-uint8_t tcx(uint16_t tc) {
-    return tc;
-}
-
-uint8_t tcy(uint16_t tc) {
-    return tc >> 8;
-}
 }
 
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
@@ -253,21 +265,21 @@ void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint
 void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                             uint32_t c1, uint32_t c2, uint32_t c3,
                                             bool semi_transparency) {
-    ShadedPoint a = {
+    ColoredPoint a = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
         c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
     };
-    ShadedPoint b = {
+    ColoredPoint b = {
         vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
         c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
     };
-    ShadedPoint c = {
+    ColoredPoint c = {
         vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
-    InternalShadedTriangle shaded_triangle(a, b, c);
+    ShadedTriangle shaded_triangle(a, b, c);
 
-    draw_triangle<InternalShadedTriangle>(shaded_triangle);
+    draw_triangle<ShadedTriangle>(shaded_triangle);
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
@@ -333,8 +345,8 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         tcx(tc3), tcy(tc3)
     };
 
-    InternalTexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
-    draw_triangle<InternalTexturedTriangle>(internal_triangle);
+    TexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
+    draw_triangle<TexturedTriangle>(internal_triangle);
 }
 
 void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
@@ -355,26 +367,26 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
     uint8_t r = c & 0xFF;
     uint8_t g = (c >> 8) & 0xFF;
     uint8_t b = (c >> 16) & 0xFF;
-    ShadedPoint p1 = {
+    ColoredPoint p1 = {
         x + drawing_offset_x, y + drawing_offset_y,
         r, g, b
     };
-    ShadedPoint p2 = {
+    ColoredPoint p2 = {
         x + drawing_offset_x + width + 1, y + drawing_offset_y,
         r, g, b
     };
-    ShadedPoint p3 = {
+    ColoredPoint p3 = {
         x + drawing_offset_x, y + drawing_offset_y + height + 1,
         r, g, b
     };
-    ShadedPoint p4 = {
+    ColoredPoint p4 = {
         x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
         r, g, b
     };
-    InternalShadedTriangle shaded_triangle(p1, p2, p3);
-    InternalShadedTriangle shaded_triangle2(p2, p3, p4);
-    draw_triangle<InternalShadedTriangle>(shaded_triangle);
-    draw_triangle<InternalShadedTriangle>(shaded_triangle2);
+    ShadedTriangle shaded_triangle(p1, p2, p3);
+    ShadedTriangle shaded_triangle2(p2, p3, p4);
+    draw_triangle<ShadedTriangle>(shaded_triangle);
+    draw_triangle<ShadedTriangle>(shaded_triangle2);
 }
 
 void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
@@ -403,18 +415,10 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         tx + width, ty + height
     };
 
-    InternalTexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
-    InternalTexturedTriangle internal_triangle2(p2, p3, p4, texpage, palette);
-    draw_triangle<InternalTexturedTriangle>(internal_triangle);
-    draw_triangle<InternalTexturedTriangle>(internal_triangle2);
-}
-
-namespace {
-
-int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
-    return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
-}
-
+    TexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
+    TexturedTriangle internal_triangle2(p2, p3, p4, texpage, palette);
+    draw_triangle<TexturedTriangle>(internal_triangle);
+    draw_triangle<TexturedTriangle>(internal_triangle2);
 }
 
 template<typename TriangleType>
@@ -448,10 +452,32 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
                 continue;
             }
 
-            draw_pixel(x, y, alpha, beta, gamma, t);
+            draw_pixel(t, x, y, alpha, beta, gamma);
         }
     }
 
+}
+
+template<>
+void SoftwareRenderer::draw_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
+    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
+    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
+    vram_write(x, y, ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10));
+}
+
+template<>
+void SoftwareRenderer::draw_pixel(const TexturedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
+    int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
+
+    uint16_t halfword = vram_read(t.xBase + (tx / 4), t.yBase + ty);
+    uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
+    uint16_t color = vram_read(t.xPalette + textureIndex, t.yPalette);
+
+    if (color) { // nothing, not even semiTransparency set -> transparent
+        vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now
+    }
 }
 
 }
