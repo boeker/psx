@@ -5,10 +5,9 @@
 #include <vector>
 
 #include "renderer/renderer.h"
+#include "vram.h"
 
 namespace PSX {
-
-#define VRAM_SIZE (1024 * 1024)
 
 class Screen;
 
@@ -53,8 +52,7 @@ private:
     /*
      * GPU <-> Renderer (Emulation)
      */
-
-    uint8_t *vram;
+    VRAM vram;
 
     uint32_t drawing_area_top_left_x;
     uint32_t drawing_area_top_left_y;
@@ -82,13 +80,12 @@ public:
 
     // VRAM manipulation
     void vram_write(uint32_t x, uint32_t y, uint16_t value) {
-        ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)] = value;
+        vram.write(x, y, value);
     }
 
     uint16_t vram_read (uint32_t x, uint32_t y) {
-        return ((uint16_t*)vram)[(y % 512) * 1024 + (x % 1024)];
+        return vram.read(x, y);
     }
-
     void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
 
     // Drawing
@@ -121,11 +118,40 @@ public:
                                  bool raw_texture, bool semi_transparency);
 
 private:
-    // Internal helpers
-    template<typename TriangleType>
-    void draw_pixel(const TriangleType& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
-    template<typename TriangleType>
-    void draw_triangle(const TriangleType& t);
+    struct Texture {
+        const VRAM& vram;
+
+        uint32_t xBase;
+        uint32_t yBase;
+        uint8_t semiTransparency;
+        uint8_t texturePageColors;
+        uint8_t textureDisable;
+
+        uint32_t xPalette;
+        uint32_t yPalette;
+
+        Texture(const VRAM &vram, uint16_t texpage, uint16_t palette)
+                : vram(vram) {
+            xBase = (texpage & 0xF) * 64; // in halfwords
+            yBase = ((texpage >> 4) & 1) * 256; // in lines
+            semiTransparency = (texpage >> 5) & 3;
+            texturePageColors = (texpage >> 7) & 3;
+            textureDisable = (texpage >> 11) & 1;
+
+            xPalette = (palette & 0x3F) * 16; // in halfwords
+            yPalette = (palette >> 6) & 0x1FF; // in lines
+        }
+
+        uint16_t get_texel(int32_t tx, int32_t ty) const {
+            uint16_t halfword = vram.read(xBase + (tx / 4), yBase + ty);
+            uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
+            return vram.read(xPalette + textureIndex, yPalette);
+        }
+
+        bool valid() const {
+            return texturePageColors == 0; // 4-bit colors, everything else not implemented yet
+        }
+    };
 
     struct ColoredPoint {
         int32_t x;
@@ -156,33 +182,17 @@ private:
         TexturedPoint a;
         TexturedPoint b;
         TexturedPoint c;
-
-        uint32_t xBase;
-        uint32_t yBase;
-        uint8_t semiTransparency;
-        uint8_t texturePageColors;
-        uint8_t textureDisable;
-
-        uint32_t xPalette;
-        uint32_t yPalette;
-
-        TexturedTriangle(const TexturedPoint& a, const TexturedPoint& b, const TexturedPoint& c,
-                                 uint16_t texpage, uint16_t palette)
-                : a(a), b(b), c(c) {
-            xBase = (texpage & 0xF) * 64; // in halfwords
-            yBase = ((texpage >> 4) & 1) * 256; // in lines
-            semiTransparency = (texpage >> 5) & 3;
-            texturePageColors = (texpage >> 7) & 3;
-            textureDisable = (texpage >> 11) & 1;
-
-            xPalette = (palette & 0x3F) * 16; // in halfwords
-            yPalette = (palette >> 6) & 0x1FF; // in lines
-        }
+        Texture t;
 
         bool valid() const {
-            return texturePageColors == 0; // 4-bit colors, everything else not implemented yet
+            return t.valid();
         }
     };
+
+    template<typename TriangleType>
+    void draw_triangle(const TriangleType& t);
+    template<typename TriangleType>
+    void draw_pixel(const TriangleType& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 };
 
 }

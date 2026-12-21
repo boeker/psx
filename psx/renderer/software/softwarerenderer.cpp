@@ -45,13 +45,10 @@ namespace PSX {
 
 SoftwareRenderer::SoftwareRenderer(Screen *screen, Screen *vramViewer)
     : screen(screen), vramViewer(vramViewer) {
-
-    vram = new uint8_t[VRAM_SIZE];
     reset();
 }
 
 SoftwareRenderer::~SoftwareRenderer() {
-    delete[] vram;
 }
 
 void SoftwareRenderer::installVRAMViewer(Screen *vramViewer) {
@@ -111,9 +108,9 @@ void SoftwareRenderer::swapBuffers() {
     glBindTexture(GL_TEXTURE_2D, screenTexture);
     if (display_area_24_bit) {
     //if (true) {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram.get());
     } else {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram.get());
     }
 
     // compute viewport coordinates from window size
@@ -140,7 +137,7 @@ void SoftwareRenderer::swapBuffers() {
 
     if (vramViewer && vramViewer->isVisible()) {
         glBindTexture(GL_TEXTURE_2D, vramTexture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram.get());
         glCheckError();
 
         computeVRAMViewport();
@@ -204,7 +201,7 @@ void SoftwareRenderer::computeVRAMViewport() {
 
 
 void SoftwareRenderer::reset() {
-    std::memset(vram, 0, VRAM_SIZE);
+    vram.reset();
 
     drawing_area_top_left_x = 0;
     drawing_area_top_left_y = 0;
@@ -345,7 +342,7 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         tcx(tc3), tcy(tc3)
     };
 
-    TexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
+    TexturedTriangle internal_triangle(p1, p2, p3, Texture(vram, texpage, palette));
     draw_triangle<TexturedTriangle>(internal_triangle);
 }
 
@@ -415,8 +412,8 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         tx + width, ty + height
     };
 
-    TexturedTriangle internal_triangle(p1, p2, p3, texpage, palette);
-    TexturedTriangle internal_triangle2(p2, p3, p4, texpage, palette);
+    TexturedTriangle internal_triangle(p1, p2, p3, Texture(vram, texpage, palette));
+    TexturedTriangle internal_triangle2(p2, p3, p4, Texture(vram, texpage, palette));
     draw_triangle<TexturedTriangle>(internal_triangle);
     draw_triangle<TexturedTriangle>(internal_triangle2);
 }
@@ -424,7 +421,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
 template<typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     if (!t.valid()) {
-        LOGL_RND(LogLevel::INFO, "TriangleType not valid: format not implemented?");
+        LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
         return;
     }
 
@@ -471,9 +468,7 @@ void SoftwareRenderer::draw_pixel(const TexturedTriangle& t, int32_t x, int32_t 
     int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
     int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
 
-    uint16_t halfword = vram_read(t.xBase + (tx / 4), t.yBase + ty);
-    uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
-    uint16_t color = vram_read(t.xPalette + textureIndex, t.yPalette);
+    uint16_t color = t.t.get_texel(tx, ty);
 
     if (color) { // nothing, not even semiTransparency set -> transparent
         vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now
