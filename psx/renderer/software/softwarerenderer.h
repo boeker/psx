@@ -124,7 +124,7 @@ private:
         if (texpage_colors == 0) {
             f(Texture4(vram, palette, texpage));
         } else if (texpage_colors == 1) {
-            f(Texture8());
+            f(Texture8(vram, palette, texpage));
         } else {
             f(Texture15(vram, palette, texpage));
         }
@@ -162,9 +162,33 @@ private:
     };
 
     struct Texture8 {
+        const VRAM& vram;
+
+        uint32_t xBase;
+        uint32_t yBase;
+        uint8_t semiTransparency;
+        uint8_t texturePageColors;
+        uint8_t textureDisable;
+
+        uint32_t xPalette;
+        uint32_t yPalette;
+
+        Texture8(const VRAM &vram, uint16_t palette, uint16_t texpage)
+                : vram(vram) {
+            xBase = (texpage & 0xF) * 64; // in halfwords
+            yBase = ((texpage >> 4) & 1) * 256; // in lines
+            semiTransparency = (texpage >> 5) & 3;
+            texturePageColors = (texpage >> 7) & 3;
+            textureDisable = (texpage >> 11) & 1;
+
+            xPalette = (palette & 0x3F) * 16; // in halfwords
+            yPalette = (palette >> 6) & 0x1FF; // in lines
+        }
+
         uint16_t get_texel(int32_t tx, int32_t ty) const {
-            //LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
-            return 0x001F;
+            uint16_t halfword = vram.read(xBase + (tx / 2), yBase + ty);
+            uint8_t textureIndex = (halfword >> (8 * (tx % 2)));
+            return vram.read(xPalette + textureIndex, yPalette);
         }
     };
 
