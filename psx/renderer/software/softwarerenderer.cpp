@@ -342,8 +342,8 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         tcx(tc3), tcy(tc3)
     };
 
-    TexturedTriangle internal_triangle(p1, p2, p3, Texture(vram, texpage, palette));
-    draw_triangle<TexturedTriangle>(internal_triangle);
+    TexturedTriangle<Texture4Bit> internal_triangle(Texture4Bit(vram, texpage, palette), p1, p2, p3);
+    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle);
 }
 
 void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
@@ -412,10 +412,10 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         tx + width, ty + height
     };
 
-    TexturedTriangle internal_triangle(p1, p2, p3, Texture(vram, texpage, palette));
-    TexturedTriangle internal_triangle2(p2, p3, p4, Texture(vram, texpage, palette));
-    draw_triangle<TexturedTriangle>(internal_triangle);
-    draw_triangle<TexturedTriangle>(internal_triangle2);
+    TexturedTriangle<Texture4Bit> internal_triangle(Texture4Bit(vram, texpage, palette), p1, p2, p3);
+    TexturedTriangle<Texture4Bit> internal_triangle2(Texture4Bit(vram, texpage, palette), p2, p3, p4);
+    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle);
+    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle2);
 }
 
 template<typename TriangleType>
@@ -449,26 +449,25 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
                 continue;
             }
 
-            draw_pixel(t, x, y, alpha, beta, gamma);
+            draw_triangle_pixel(t, x, y, alpha, beta, gamma);
         }
     }
 
 }
 
-template<>
-void SoftwareRenderer::draw_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
     vram_write(x, y, ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10));
 }
 
-template<>
-void SoftwareRenderer::draw_pixel(const TexturedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+template<typename TextureType>
+void SoftwareRenderer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
     int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
 
-    uint16_t color = t.t.get_texel(tx, ty);
+    uint16_t color = t.texture.get_texel(tx, ty);
 
     if (color) { // nothing, not even semiTransparency set -> transparent
         vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now

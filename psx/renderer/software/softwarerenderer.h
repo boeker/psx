@@ -118,7 +118,7 @@ public:
                                  bool raw_texture, bool semi_transparency);
 
 private:
-    struct Texture {
+    struct Texture4Bit {
         const VRAM& vram;
 
         uint32_t xBase;
@@ -130,7 +130,7 @@ private:
         uint32_t xPalette;
         uint32_t yPalette;
 
-        Texture(const VRAM &vram, uint16_t texpage, uint16_t palette)
+        Texture4Bit(const VRAM &vram, uint16_t texpage, uint16_t palette)
                 : vram(vram) {
             xBase = (texpage & 0xF) * 64; // in halfwords
             yBase = ((texpage >> 4) & 1) * 256; // in lines
@@ -178,21 +178,24 @@ private:
         }
     };
 
+    template<typename TextureType>
     struct TexturedTriangle {
+        TextureType texture;
+
         TexturedPoint a;
         TexturedPoint b;
         TexturedPoint c;
-        Texture t;
 
         bool valid() const {
-            return t.valid();
+            return texture.valid();
         }
     };
 
     template<typename TriangleType>
     void draw_triangle(const TriangleType& t);
-    template<typename TriangleType>
-    void draw_pixel(const TriangleType& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    template<typename TextureType>
+    void draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 };
 
 }
