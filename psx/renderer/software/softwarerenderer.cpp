@@ -342,8 +342,11 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         tcx(tc3), tcy(tc3)
     };
 
-    TexturedTriangle<Texture4Bit> internal_triangle(Texture4Bit(vram, texpage, palette), p1, p2, p3);
-    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle);
+    create_and_apply_texture(vram, palette, texpage,
+                             [&]<typename TextureType>(TextureType&& texture) -> void {
+        draw_triangle<TexturedTriangle<TextureType>>(
+            TexturedTriangle<TextureType>(texture, p1, p2, p3));
+    });
 }
 
 void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
@@ -412,19 +415,17 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         tx + width, ty + height
     };
 
-    TexturedTriangle<Texture4Bit> internal_triangle(Texture4Bit(vram, texpage, palette), p1, p2, p3);
-    TexturedTriangle<Texture4Bit> internal_triangle2(Texture4Bit(vram, texpage, palette), p2, p3, p4);
-    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle);
-    draw_triangle<TexturedTriangle<Texture4Bit>>(internal_triangle2);
+    create_and_apply_texture(vram, palette, texpage,
+                             [&]<typename TextureType>(TextureType&& texture) -> void {
+        draw_triangle<TexturedTriangle<TextureType>>(
+            TexturedTriangle<TextureType>(texture, p1, p2, p3));
+        draw_triangle<TexturedTriangle<TextureType>>(
+            TexturedTriangle<TextureType>(texture, p2, p3, p4));
+    });
 }
 
 template<typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
-    if (!t.valid()) {
-        LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
-        return;
-    }
-
     auto a = t.a;
     auto b = t.b;
     auto c = t.c;

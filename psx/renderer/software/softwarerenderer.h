@@ -118,7 +118,19 @@ public:
                                  bool raw_texture, bool semi_transparency);
 
 private:
-    struct Texture4Bit {
+    template<typename Function>
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint16_t texpage, Function&& f) {
+        uint8_t texpage_colors = (texpage >> 7) & 0x3;
+        if (texpage_colors == 0) {
+            f(Texture4(vram, palette, texpage));
+        } else if (texpage_colors == 1) {
+            f(Texture8());
+        } else {
+            f(Texture15());
+        }
+    }
+
+    struct Texture4 {
         const VRAM& vram;
 
         uint32_t xBase;
@@ -130,7 +142,7 @@ private:
         uint32_t xPalette;
         uint32_t yPalette;
 
-        Texture4Bit(const VRAM &vram, uint16_t texpage, uint16_t palette)
+        Texture4(const VRAM &vram, uint16_t palette, uint16_t texpage)
                 : vram(vram) {
             xBase = (texpage & 0xF) * 64; // in halfwords
             yBase = ((texpage >> 4) & 1) * 256; // in lines
@@ -147,9 +159,19 @@ private:
             uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
             return vram.read(xPalette + textureIndex, yPalette);
         }
+    };
 
-        bool valid() const {
-            return texturePageColors == 0; // 4-bit colors, everything else not implemented yet
+    struct Texture8 {
+        uint16_t get_texel(int32_t tx, int32_t ty) const {
+            //LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
+            return 0x001F;
+        }
+    };
+
+    struct Texture15 {
+        uint16_t get_texel(int32_t tx, int32_t ty) const {
+            //LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
+            return 0x03E0;
         }
     };
 
@@ -172,23 +194,15 @@ private:
         ColoredPoint a;
         ColoredPoint b;
         ColoredPoint c;
-
-        bool valid() const {
-            return true;
-        }
     };
 
     template<typename TextureType>
     struct TexturedTriangle {
-        TextureType texture;
+        const TextureType& texture;
 
         TexturedPoint a;
         TexturedPoint b;
         TexturedPoint c;
-
-        bool valid() const {
-            return texture.valid();
-        }
     };
 
     template<typename TriangleType>
