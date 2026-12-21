@@ -1,6 +1,7 @@
 #ifndef PSX_RENDERER_SOFTWARERENDERER_H
 #define PSX_RENDERER_SOFTWARERENDERER_H
 
+#include <cassert>
 #include <cstdint>
 #include <vector>
 
@@ -122,90 +123,57 @@ private:
     static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint16_t texpage, Function&& f) {
         uint8_t texpage_colors = (texpage >> 7) & 0x3;
         if (texpage_colors == 0) {
-            f(Texture4(vram, palette, texpage));
+            f(Texture<0>(vram, palette, texpage));
         } else if (texpage_colors == 1) {
-            f(Texture8(vram, palette, texpage));
+            f(Texture<1>(vram, palette, texpage));
+        } else if (texpage_colors == 2) {
+            f(Texture<2>(vram, palette, texpage));
         } else {
-            f(Texture15(vram, palette, texpage));
+            f(Texture<3>(vram, palette, texpage));
         }
     }
 
-    struct Texture4 {
+    template<uint8_t texpage_colors>
+    struct Texture {
         const VRAM& vram;
 
-        uint32_t xBase;
-        uint32_t yBase;
-        uint8_t semiTransparency;
-        uint8_t texturePageColors;
-        uint8_t textureDisable;
+        uint16_t palette_x; // halfwords
+        uint16_t palette_y; // lines
+        uint16_t base_x; // halfwords
+        uint16_t base_y; // lines
+        uint8_t semi_transparency;
+        uint8_t texture_disable;
 
-        uint32_t xPalette;
-        uint32_t yPalette;
-
-        Texture4(const VRAM &vram, uint16_t palette, uint16_t texpage)
+        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage)
                 : vram(vram) {
-            xBase = (texpage & 0xF) * 64; // in halfwords
-            yBase = ((texpage >> 4) & 1) * 256; // in lines
-            semiTransparency = (texpage >> 5) & 3;
-            texturePageColors = (texpage >> 7) & 3;
-            textureDisable = (texpage >> 11) & 1;
+            assert(texpage_colors == (texpage >> 7) & 0x3);
 
-            xPalette = (palette & 0x3F) * 16; // in halfwords
-            yPalette = (palette >> 6) & 0x1FF; // in lines
+            palette_x = (palette & 0x3F) * 16;
+            palette_y = (palette >> 6) & 0x1FF;
+            base_x = (texpage & 0xF) * 64;
+            base_y = ((texpage >> 4) & 1) * 256;
+
+            semi_transparency = (texpage >> 5) & 3;
+            texture_disable = (texpage >> 11) & 1;
         }
 
         uint16_t get_texel(int32_t tx, int32_t ty) const {
-            uint16_t halfword = vram.read(xBase + (tx / 4), yBase + ty);
-            uint8_t textureIndex = (halfword >> (4 * (tx % 4))) & 0xF;
-            return vram.read(xPalette + textureIndex, yPalette);
-        }
-    };
+            if constexpr (texpage_colors == 0) {
+                // 4-bit texture
+                uint16_t texture_data = vram.read(base_x + (tx / 4), base_y + ty);
+                uint8_t palette_index = (texture_data >> (4 * (tx % 4))) & 0xF;
+                return vram.read(palette_x + palette_index, palette_y);
 
-    struct Texture8 {
-        const VRAM& vram;
+            } else if constexpr (texpage_colors == 1) {
+                // 8-bit texture
+                uint16_t texture_data = vram.read(base_x + (tx / 2), base_y + ty);
+                uint8_t palette_index = (texture_data >> (8 * (tx % 2)));
+                return vram.read(palette_x + palette_index, palette_y);
 
-        uint32_t xBase;
-        uint32_t yBase;
-        uint8_t semiTransparency;
-        uint8_t texturePageColors;
-        uint8_t textureDisable;
-
-        uint32_t xPalette;
-        uint32_t yPalette;
-
-        Texture8(const VRAM &vram, uint16_t palette, uint16_t texpage)
-                : vram(vram) {
-            xBase = (texpage & 0xF) * 64; // in halfwords
-            yBase = ((texpage >> 4) & 1) * 256; // in lines
-            semiTransparency = (texpage >> 5) & 3;
-            texturePageColors = (texpage >> 7) & 3;
-            textureDisable = (texpage >> 11) & 1;
-
-            xPalette = (palette & 0x3F) * 16; // in halfwords
-            yPalette = (palette >> 6) & 0x1FF; // in lines
-        }
-
-        uint16_t get_texel(int32_t tx, int32_t ty) const {
-            uint16_t halfword = vram.read(xBase + (tx / 2), yBase + ty);
-            uint8_t textureIndex = (halfword >> (8 * (tx % 2)));
-            return vram.read(xPalette + textureIndex, yPalette);
-        }
-    };
-
-    struct Texture15 {
-        const VRAM& vram;
-
-        uint16_t base_x;
-        uint16_t base_y;
-
-        Texture15(const VRAM &vram, uint16_t palette, uint16_t texpage)
-                : vram(vram) {
-            base_x = (texpage & 0xF) * 64; // in halfwords
-            base_y = ((texpage >> 4) & 1) * 256; // in lines
-        }
-
-        uint16_t get_texel(int32_t tx, int32_t ty) const {
-            return vram.read(base_x + tx, base_y + ty);
+            } else {
+                // 15-bit texture
+                return vram.read(base_x + tx, base_y + ty);
+            }
         }
     };
 
