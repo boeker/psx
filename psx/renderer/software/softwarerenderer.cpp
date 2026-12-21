@@ -460,7 +460,10 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
-    vram_write(x, y, ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10));
+
+    uint16_t color = ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10);
+
+    vram_write(x, y, color);
 }
 
 template<typename TextureType>

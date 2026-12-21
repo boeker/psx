@@ -126,7 +126,7 @@ private:
         } else if (texpage_colors == 1) {
             f(Texture8());
         } else {
-            f(Texture15());
+            f(Texture15(vram, palette, texpage));
         }
     }
 
@@ -169,9 +169,19 @@ private:
     };
 
     struct Texture15 {
+        const VRAM& vram;
+
+        uint16_t base_x;
+        uint16_t base_y;
+
+        Texture15(const VRAM &vram, uint16_t palette, uint16_t texpage)
+                : vram(vram) {
+            base_x = (texpage & 0xF) * 64; // in halfwords
+            base_y = ((texpage >> 4) & 1) * 256; // in lines
+        }
+
         uint16_t get_texel(int32_t tx, int32_t ty) const {
-            //LOGL_RND(LogLevel::WARNING, "TriangleType not valid: format not implemented?");
-            return 0x03E0;
+            return vram.read(base_x + tx, base_y + ty);
         }
     };
 
