@@ -217,25 +217,29 @@ private:
 
     // draw_triangle
     template<typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture);
+    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering);
     template<bool semi_transparency, typename TriangleType>
-    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture);
+    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture, bool dithering);
     template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool raw_texture);
+    void draw_triangle(const TriangleType& t, bool raw_texture, bool dithering);
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
+    void draw_triangle(const TriangleType& t, bool dithering);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TriangleType>
     void draw_triangle(const TriangleType& t);
 
     // draw_triangle_pixel
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture>
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TextureType>
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TextureType>
     void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 
     // Helpers for semi-transparency and texture blending
     template<bool semi_transparency, uint8_t semi_transparency_mode>
     uint16_t handle_semi_transparency(int32_t x, int32_t y, uint16_t front);
-    template<bool raw_texture>
-    uint16_t handle_texture_blending(uint16_t texture, uint8_t r, uint8_t g, uint8_t b);
+    template<bool raw_texture, bool dithering>
+    uint16_t handle_texture_blending(uint32_t x, uint32_t y, uint16_t texture, uint8_t r, uint8_t g, uint8_t b);
+    template<bool dithering>
+    uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, uint8_t r, uint8_t g, uint8_t b);
 };
 
 }

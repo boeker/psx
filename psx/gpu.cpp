@@ -833,7 +833,7 @@ void GPU::GP0Polygon() {
 
     if (texture) {
         uint16_t palette = tc[0] >> 16;
-        uint16_t texpage = tc[1] >> 16;
+        uint16_t texpage = (tc[1] >> 16) | (((gpuStatusRegister >> 9) & 1) << 9); // TODO Handle in a better way
 
         if (shading) {
             renderer->draw_shaded_textured_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
@@ -855,7 +855,7 @@ void GPU::GP0Polygon() {
             }
         }
     } else if (shading) {
-        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
+        uint16_t texpage = gpuStatusRegister & 0x0BFF; // Bits 0 to 9 and 11 TODO: Handle properly
         renderer->draw_shaded_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
                                        texpage, semi_transparent);
         if (four_points) {
@@ -863,7 +863,7 @@ void GPU::GP0Polygon() {
                                            texpage, semi_transparent);
         }
     } else {
-        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
+        uint16_t texpage = gpuStatusRegister & 0x0BFF; // Bits 0 to 9 and 11 TODO: Handle properly
         renderer->draw_triangle(v[0], v[1], v[2], c[0],
                                 texpage, semi_transparent);
         if (four_points) {
