@@ -91,10 +91,10 @@ public:
 
     // Drawing
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                       bool semi_transparency);
+                       uint16_t texpage, bool semi_transparency);
     void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                               uint32_t c1, uint32_t c2, uint32_t c3,
-                              bool semi_transparency);
+                              uint16_t texpage, bool semi_transparency);
     void draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                 uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                 uint16_t palette, uint16_t texpage,
@@ -106,13 +106,13 @@ public:
                                        bool raw_texture, bool semi_transparency);
 
     void draw_line(uint32_t v1, uint32_t v2, uint32_t c,
-                   bool semi_transparency);
+                   uint16_t texpage, bool semi_transparency);
     void draw_shaded_line(uint32_t v1, uint32_t v2,
                           uint32_t c1, uint32_t c2,
-                          bool semi_transparency);
+                          uint16_t texpage, bool semi_transparency);
 
-    void draw_rectangle(uint32_t v, uint16_t width, uint16_t height,
-                        uint32_t c, bool semi_transparency);
+    void draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
+                        uint16_t texpage, bool semi_transparency);
     void draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
                                  uint32_t c, uint16_t tc,
                                  uint16_t palette, uint16_t texpage,

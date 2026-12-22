@@ -855,18 +855,20 @@ void GPU::GP0Polygon() {
             }
         }
     } else if (shading) {
+        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
         renderer->draw_shaded_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
-                                       semi_transparent);
+                                       texpage, semi_transparent);
         if (four_points) {
             renderer->draw_shaded_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
-                                           semi_transparent);
+                                           texpage, semi_transparent);
         }
     } else {
+        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
         renderer->draw_triangle(v[0], v[1], v[2], c[0],
-                                semi_transparent);
+                                texpage, semi_transparent);
         if (four_points) {
             renderer->draw_triangle(v[1], v[2], v[3], c[0],
-                                    semi_transparent);
+                                    texpage, semi_transparent);
         }
     }
 }
@@ -907,13 +909,14 @@ void GPU::GP0Line() {
         v.push_back(gp0[t++]);
     }
 
+    uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
     if (shading) {
         for (uint32_t i = 0; i + 1 < c.size(); ++i) {
-            renderer->draw_shaded_line(v[i], v[i+1], c[i], c[i+1], semi_transparent);
+            renderer->draw_shaded_line(v[i], v[i+1], c[i], c[i+1], texpage, semi_transparent);
         }
     } else {
         for (uint32_t i = 0; i + 1 < c.size(); ++i) {
-            renderer->draw_line(v[i], v[i+1], c[0], semi_transparent);
+            renderer->draw_line(v[i], v[i+1], c[0], texpage, semi_transparent);
         }
     }
 }
@@ -948,14 +951,14 @@ void GPU::GP0Rectangle() {
     uint32_t c = gp0[0] & 0x00FF'FFFF;
     uint32_t v = gp0[1];
 
+    uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
     if (texture) {
         uint32_t tc = gp0[2];
-        uint16_t texpage = gpuStatusRegister & 0x09FF; // Bits 0 to 8 and 11
         uint16_t palette = tc >> 16;
         renderer->draw_textured_rectangle(v, width, height, c, tc, palette, texpage,
                                           raw_texture, semi_transparent);
     } else {
-        renderer->draw_rectangle(v, width, height, c, semi_transparent);
+        renderer->draw_rectangle(v, width, height, c, texpage, semi_transparent);
     }
 }
 

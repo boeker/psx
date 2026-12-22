@@ -255,13 +255,14 @@ void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, ui
 }
 
 void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                                     bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
+                                     uint16_t texpage, bool semi_transparency) {
+    draw_shaded_triangle(v1, v2, v3, c, c, c, texpage, semi_transparency);
 }
 
 void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                             uint32_t c1, uint32_t c2, uint32_t c3,
-                                            bool semi_transparency) {
+                                            uint16_t texpage, bool semi_transparency) {
+    uint8_t semi_transparency_mode = (texpage >> 5) & 0x3;
     ColoredPoint a = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
         c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
@@ -276,7 +277,7 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
     };
     ShadedTriangle shaded_triangle(a, b, c);
 
-    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, 0, false);
+    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, semi_transparency_mode, false);
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
@@ -355,18 +356,19 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
 }
 
 void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
-                                 bool semi_transparency) {
-    draw_shaded_line(v1, v2, c, c, semi_transparency);
+                                 uint16_t texpage, bool semi_transparency) {
+    draw_shaded_line(v1, v2, c, c, texpage, semi_transparency);
 }
 
 void SoftwareRenderer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                         uint32_t c1, uint32_t c2,
-                                        bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
+                                        uint16_t texpage, bool semi_transparency) {
+    draw_shaded_triangle(v1, v2, v2, c1, c2, c2, texpage, semi_transparency);
 }
 
-void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height,
-                                      uint32_t c, bool semi_transparency) {
+void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
+                                      uint16_t texpage, bool semi_transparency) {
+    uint8_t semi_transparency_mode = (texpage >> 5) & 0x3;
     int32_t x = vx(v);
     int32_t y = vy(v);
     uint8_t r = c & 0xFF;
@@ -390,8 +392,8 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
     };
     ShadedTriangle shaded_triangle(p1, p2, p3);
     ShadedTriangle shaded_triangle2(p2, p3, p4);
-    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, 0, false);
-    draw_triangle<ShadedTriangle>(shaded_triangle2, semi_transparency, 0, false);
+    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, semi_transparency_mode, false);
+    draw_triangle<ShadedTriangle>(shaded_triangle2, semi_transparency, semi_transparency_mode, false);
 }
 
 void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
@@ -506,6 +508,9 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
 
     uint16_t color = ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10);
 
+    // Always perform semi-transparency (if enabled)
+    color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+
     vram_write(x, y, color);
 }
 
@@ -522,7 +527,12 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
 
     if (color) { // Texture color 0x0000 is always completely transparent
         color = handle_texture_blending<raw_texture>(color, r, g, b);
-        color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+
+        // Apply semi-transparency only if texel is semi-transparent
+        if (color & 0x8000) {
+            color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+        }
+
         vram_write(x, y, color & 0x7FFF); // Set mask bit to 0 for now
     }
 }
@@ -530,39 +540,37 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
 template<bool semi_transparency, uint8_t semi_transparency_mode>
 uint16_t SoftwareRenderer::handle_semi_transparency(int32_t x, int32_t y, uint16_t front) {
     if constexpr (semi_transparency) {
-        if (front & 0x8000) { // Semi-transparent
-            uint8_t front_r = (front >> 0) & 0x1F;
-            uint8_t front_g = (front >> 5) & 0x1F;
-            uint8_t front_b = (front >> 10) & 0x1F;
+        uint8_t front_r = (front >> 0) & 0x1F;
+        uint8_t front_g = (front >> 5) & 0x1F;
+        uint8_t front_b = (front >> 10) & 0x1F;
 
-            uint16_t back = vram_read(x, y);
-            uint8_t back_r = (back >> 0) & 0x1F;
-            uint8_t back_g = (back >> 5) & 0x1F;
-            uint8_t back_b = (back >> 10) & 0x1F;
+        uint16_t back = vram_read(x, y);
+        uint8_t back_r = (back >> 0) & 0x1F;
+        uint8_t back_g = (back >> 5) & 0x1F;
+        uint8_t back_b = (back >> 10) & 0x1F;
 
-            uint8_t r;
-            uint8_t g;
-            uint8_t b;
-            if constexpr (semi_transparency_mode == 0) {
-                r = back_r / 2 + front_r / 2;
-                g = back_g / 2 + front_g / 2;
-                b = back_b / 2 + front_b / 2;
-            } else if constexpr (semi_transparency_mode == 1) {
-                r = back_r + front_r;
-                g = back_g + front_g;
-                b = back_b + front_b;
-            } else if constexpr (semi_transparency_mode == 2) {
-                r = back_r - front_r;
-                g = back_g - front_g;
-                b = back_b - front_b;
-            } else {
-                r = back_r + front_r / 4;
-                g = back_g + front_g / 4;
-                b = back_b + front_b / 4;
-            }
-
-            return (r << 0) | (g << 5) | (b << 10);
+        uint8_t r;
+        uint8_t g;
+        uint8_t b;
+        if constexpr (semi_transparency_mode == 0) {
+            r = back_r / 2 + front_r / 2;
+            g = back_g / 2 + front_g / 2;
+            b = back_b / 2 + front_b / 2;
+        } else if constexpr (semi_transparency_mode == 1) {
+            r = back_r + front_r;
+            g = back_g + front_g;
+            b = back_b + front_b;
+        } else if constexpr (semi_transparency_mode == 2) {
+            r = back_r - front_r;
+            g = back_g - front_g;
+            b = back_b - front_b;
+        } else {
+            r = back_r + front_r / 4;
+            g = back_g + front_g / 4;
+            b = back_b + front_b / 4;
         }
+
+        return (r << 0) | (g << 5) | (b << 10);
     }
 
     return front;
