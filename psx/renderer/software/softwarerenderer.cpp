@@ -400,6 +400,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
                                                uint32_t c, uint16_t tc,
                                                uint16_t palette, uint16_t texpage,
                                                bool raw_texture, bool semi_transparency) {
+    uint8_t semi_transparency_mode = (texpage >> 5) & 0x3;
     int32_t x = vx(v);
     int32_t y = vy(v);
     uint8_t tx = tcx(tc);
@@ -430,10 +431,10 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         draw_triangle<ShadedTexturedTriangle<TextureType>>(
             ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3),
-            semi_transparency, 0, true);
+            semi_transparency, semi_transparency_mode, raw_texture);
         draw_triangle<ShadedTexturedTriangle<TextureType>>(
             ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4),
-            semi_transparency, 0, true);
+            semi_transparency, semi_transparency_mode, raw_texture);
     });
 }
 
