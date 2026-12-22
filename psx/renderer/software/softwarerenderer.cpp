@@ -549,25 +549,25 @@ uint16_t SoftwareRenderer::handle_semi_transparency(int32_t x, int32_t y, uint16
         uint8_t back_g = (back >> 5) & 0x1F;
         uint8_t back_b = (back >> 10) & 0x1F;
 
-        uint8_t r;
-        uint8_t g;
-        uint8_t b;
+        int16_t r;
+        int16_t g;
+        int16_t b;
         if constexpr (semi_transparency_mode == 0) {
-            r = back_r / 2 + front_r / 2;
-            g = back_g / 2 + front_g / 2;
-            b = back_b / 2 + front_b / 2;
+            r = std::min(back_r / 2 + front_r / 2, 0x1F);
+            g = std::min(back_g / 2 + front_g / 2, 0x1F);
+            b = std::min(back_b / 2 + front_b / 2, 0x1F);
         } else if constexpr (semi_transparency_mode == 1) {
-            r = back_r + front_r;
-            g = back_g + front_g;
-            b = back_b + front_b;
+            r = std::min(back_r + front_r, 0x1F);
+            g = std::min(back_g + front_g, 0x1F);
+            b = std::min(back_b + front_b, 0x1F);
         } else if constexpr (semi_transparency_mode == 2) {
-            r = back_r - front_r;
-            g = back_g - front_g;
-            b = back_b - front_b;
+            r = std::max(static_cast<int16_t>(back_r) - front_r, 0);
+            g = std::max(static_cast<int16_t>(back_g) - front_g, 0);
+            b = std::max(static_cast<int16_t>(back_b) - front_b, 0);
         } else {
-            r = back_r + front_r / 4;
-            g = back_g + front_g / 4;
-            b = back_b + front_b / 4;
+            r = std::min(back_r + front_r / 4, 0x1F);
+            g = std::min(back_g + front_g / 4, 0x1F);
+            b = std::min(back_b + front_b / 4, 0x1F);
         }
 
         return (r << 0) | (g << 5) | (b << 10);
