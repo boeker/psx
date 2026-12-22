@@ -514,9 +514,9 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
     int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
     int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
 
-    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r) >> 3;
-    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g) >> 3;
-    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b) >> 3;
+    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
+    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
+    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
 
     uint16_t color = t.texture.get_texel(tx, ty);
 
@@ -576,11 +576,10 @@ uint16_t SoftwareRenderer::handle_texture_blending(uint16_t texture, uint8_t r, 
         uint8_t texture_b = (texture >> 10) & 0x1F;
 
         // 8-bit color channels are blended as follows: (texture * color) / 128
-        // Use 0x80 >> 3 = 0x10 here since we have 5-bit colors
-        uint16_t blend_r = std::min((texture_r * static_cast<uint32_t>(r)) / 0x10, 0x1FU);
-        uint16_t blend_g = std::min((texture_g * static_cast<uint32_t>(g)) / 0x10, 0x1FU);
-        uint16_t blend_b = std::min((texture_b * static_cast<uint32_t>(b)) / 0x10, 0x1FU);
-        return (blend_r << 0) | (blend_g << 5) | (blend_b << 10) | (texture >> 15) << 15;
+        uint16_t blend_r = std::min(((texture_r << 3) * static_cast<uint32_t>(r)) / 0x80, 0xFFU);
+        uint16_t blend_g = std::min(((texture_g << 3) * static_cast<uint32_t>(g)) / 0x80, 0xFFU);
+        uint16_t blend_b = std::min(((texture_b << 3) * static_cast<uint32_t>(b)) / 0x80, 0xFFU);
+        return ((blend_r >> 3) << 0) | ((blend_g >> 3) << 5) | ((blend_b >> 3) << 10) | ((texture >> 15) << 15);
     }
 
     return texture;
