@@ -141,8 +141,6 @@ private:
         uint16_t palette_y; // lines
         uint16_t base_x; // halfwords
         uint16_t base_y; // lines
-        uint8_t semi_transparency;
-        uint8_t texture_disable;
 
         Texture(const VRAM &vram, uint16_t palette, uint16_t texpage)
                 : vram(vram) {
@@ -153,8 +151,6 @@ private:
             base_x = (texpage & 0xF) * 64;
             base_y = ((texpage >> 4) & 1) * 256;
 
-            semi_transparency = (texpage >> 5) & 3;
-            texture_disable = (texpage >> 11) & 1;
         }
 
         uint16_t get_texel(int32_t tx, int32_t ty) const {
@@ -180,6 +176,7 @@ private:
     struct ColoredPoint {
         int32_t x;
         int32_t y;
+        // 8-bit colors
         uint32_t r;
         uint32_t g;
         uint32_t b;
@@ -192,6 +189,17 @@ private:
         int32_t ty;
     };
 
+    struct ColoredTexturedPoint {
+        int32_t x;
+        int32_t y;
+        int32_t tx;
+        int32_t ty;
+        // 8-bit colors
+        uint32_t r;
+        uint32_t g;
+        uint32_t b;
+    };
+
     struct ShadedTriangle {
         ColoredPoint a;
         ColoredPoint b;
@@ -199,19 +207,35 @@ private:
     };
 
     template<typename TextureType>
-    struct TexturedTriangle {
+    struct ShadedTexturedTriangle {
         const TextureType& texture;
 
-        TexturedPoint a;
-        TexturedPoint b;
-        TexturedPoint c;
+        ColoredTexturedPoint a;
+        ColoredTexturedPoint b;
+        ColoredTexturedPoint c;
     };
 
+    // draw_triangle
     template<typename TriangleType>
+    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture);
+    template<bool semi_transparency, typename TriangleType>
+    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
+    void draw_triangle(const TriangleType& t, bool raw_texture);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
     void draw_triangle(const TriangleType& t);
+
+    // draw_triangle_pixel
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
-    template<typename TextureType>
-    void draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TextureType>
+    void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+
+    // Helpers for semi-transparency and texture blending
+    template<bool semi_transparency, uint8_t semi_transparency_mode>
+    uint16_t handle_semi_transparency(int32_t x, int32_t y, uint16_t front);
+    template<bool raw_texture>
+    uint16_t handle_texture_blending(uint16_t texture, uint8_t r, uint8_t g, uint8_t b);
 };
 
 }

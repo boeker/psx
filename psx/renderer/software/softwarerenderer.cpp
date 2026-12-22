@@ -276,7 +276,7 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
     };
     ShadedTriangle shaded_triangle(a, b, c);
 
-    draw_triangle<ShadedTriangle>(shaded_triangle);
+    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, 0, false);
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
@@ -310,6 +310,8 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
     //  6- 5 Semi-transparency (0 = b/2 + f/2, 1 = b + f, 2 = b - f, 3 = b + f/4)
     //  4    Texture page Y base (in 256-line steps)
     //  3- 0 Texture page X base (in 64-halfword steps)
+    bool texture_disable = (texpage >> 11) & 0x1;
+    uint8_t semi_transparency_mode = (texpage >> 5) & 0x3;
 
     // GP0(0xE2): Texture window setting
     // 23-20 Unused, should be zero
@@ -329,23 +331,26 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
     // That is, bit 15 acts as a write protection. Works even for VRAM transfers
     // with the exception of the fill-VRAM command.
 
-    TexturedPoint p1 = {
+    ColoredTexturedPoint p1 = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
-        tcx(tc1), tcy(tc1)
+        tcx(tc1), tcy(tc1),
+        c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
     };
-    TexturedPoint p2 = {
+    ColoredTexturedPoint p2 = {
         vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
-        tcx(tc2), tcy(tc2)
+        tcx(tc2), tcy(tc2),
+        c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
     };
-    TexturedPoint p3 = {
+    ColoredTexturedPoint p3 = {
         vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
-        tcx(tc3), tcy(tc3)
+        tcx(tc3), tcy(tc3),
+        c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
     create_and_apply_texture(vram, palette, texpage,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        draw_triangle<TexturedTriangle<TextureType>>(
-            TexturedTriangle<TextureType>(texture, p1, p2, p3));
+        draw_triangle<ShadedTexturedTriangle<TextureType>>(
+            ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3), semi_transparency, semi_transparency_mode, raw_texture);
     });
 }
 
@@ -385,8 +390,8 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
     };
     ShadedTriangle shaded_triangle(p1, p2, p3);
     ShadedTriangle shaded_triangle2(p2, p3, p4);
-    draw_triangle<ShadedTriangle>(shaded_triangle);
-    draw_triangle<ShadedTriangle>(shaded_triangle2);
+    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, 0, false);
+    draw_triangle<ShadedTriangle>(shaded_triangle2, semi_transparency, 0, false);
 }
 
 void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
@@ -398,33 +403,70 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
     uint8_t tx = tcx(tc);
     uint8_t ty = tcy(tc);
 
-    TexturedPoint p1 = {
+    ColoredTexturedPoint p1 = {
         x + drawing_offset_x, y + drawing_offset_y,
-        tx, ty
+        tx, ty,
+        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
-    TexturedPoint p2 = {
+    ColoredTexturedPoint p2 = {
         x + drawing_offset_x + width + 1, y + drawing_offset_y,
-        tx + width, ty
+        tx + width, ty,
+        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
-    TexturedPoint p3 = {
+    ColoredTexturedPoint p3 = {
         x + drawing_offset_x, y + drawing_offset_y + height + 1,
-        tx, ty + height
+        tx, ty + height,
+        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
-    TexturedPoint p4 = {
+    ColoredTexturedPoint p4 = {
         x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
-        tx + width, ty + height
+        tx + width, ty + height,
+        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
     create_and_apply_texture(vram, palette, texpage,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        draw_triangle<TexturedTriangle<TextureType>>(
-            TexturedTriangle<TextureType>(texture, p1, p2, p3));
-        draw_triangle<TexturedTriangle<TextureType>>(
-            TexturedTriangle<TextureType>(texture, p2, p3, p4));
+        draw_triangle<ShadedTexturedTriangle<TextureType>>(
+            ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3),
+            semi_transparency, 0, true);
+        draw_triangle<ShadedTexturedTriangle<TextureType>>(
+            ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4),
+            semi_transparency, 0, true);
     });
 }
 
 template<typename TriangleType>
+void SoftwareRenderer::draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture) {
+    if (semi_transparency) {
+        draw_triangle<true>(t, semi_transparency_mode, raw_texture);
+    } else {
+        draw_triangle<false>(t, semi_transparency_mode, raw_texture);
+    }
+}
+
+template<bool semi_transparency, typename TriangleType>
+void SoftwareRenderer::draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture) {
+    if (semi_transparency_mode == 0) {
+        draw_triangle<semi_transparency, 0>(t, raw_texture);
+    } else if (semi_transparency_mode == 1) {
+        draw_triangle<semi_transparency, 1>(t, raw_texture);
+    } else if (semi_transparency_mode == 2) {
+        draw_triangle<semi_transparency, 2>(t, raw_texture);
+    } else {
+        draw_triangle<semi_transparency, 3>(t, raw_texture);
+    }
+}
+
+template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
+void SoftwareRenderer::draw_triangle(const TriangleType& t, bool raw_texture) {
+    if (raw_texture) {
+        draw_triangle<semi_transparency, semi_transparency_mode, true>(t);
+    } else {
+        draw_triangle<semi_transparency, semi_transparency_mode, false>(t);
+    }
+}
+
+template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     auto a = t.a;
     auto b = t.b;
@@ -450,12 +492,13 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
                 continue;
             }
 
-            draw_triangle_pixel(t, x, y, alpha, beta, gamma);
+            draw_triangle_pixel<semi_transparency, semi_transparency_mode, raw_texture>(t, x, y, alpha, beta, gamma);
         }
     }
 
 }
 
+template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture>
 void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
@@ -466,16 +509,81 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
     vram_write(x, y, color);
 }
 
-template<typename TextureType>
-void SoftwareRenderer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TextureType>
+void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
     int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
 
+    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r) >> 3;
+    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g) >> 3;
+    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b) >> 3;
+
     uint16_t color = t.texture.get_texel(tx, ty);
 
-    if (color) { // nothing, not even semiTransparency set -> transparent
-        vram_write(x, y, color & 0x7FFF); // set mask bit to 0 for now
+    if (color) { // Texture color 0x0000 is always completely transparent
+        color = handle_texture_blending<raw_texture>(color, r, g, b);
+        color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+        vram_write(x, y, color & 0x7FFF); // Set mask bit to 0 for now
     }
+}
+
+template<bool semi_transparency, uint8_t semi_transparency_mode>
+uint16_t SoftwareRenderer::handle_semi_transparency(int32_t x, int32_t y, uint16_t front) {
+    if constexpr (semi_transparency) {
+        if (front & 0x8000) { // Semi-transparent
+            uint8_t front_r = (front >> 0) & 0x1F;
+            uint8_t front_g = (front >> 5) & 0x1F;
+            uint8_t front_b = (front >> 10) & 0x1F;
+
+            uint16_t back = vram_read(x, y);
+            uint8_t back_r = (back >> 0) & 0x1F;
+            uint8_t back_g = (back >> 5) & 0x1F;
+            uint8_t back_b = (back >> 10) & 0x1F;
+
+            uint8_t r;
+            uint8_t g;
+            uint8_t b;
+            if constexpr (semi_transparency_mode == 0) {
+                r = back_r / 2 + front_r / 2;
+                g = back_g / 2 + front_g / 2;
+                b = back_b / 2 + front_b / 2;
+            } else if constexpr (semi_transparency_mode == 1) {
+                r = back_r + front_r;
+                g = back_g + front_g;
+                b = back_b + front_b;
+            } else if constexpr (semi_transparency_mode == 2) {
+                r = back_r - front_r;
+                g = back_g - front_g;
+                b = back_b - front_b;
+            } else {
+                r = back_r + front_r / 4;
+                g = back_g + front_g / 4;
+                b = back_b + front_b / 4;
+            }
+
+            return (r << 0) | (g << 5) | (b << 10);
+        }
+    }
+
+    return front;
+}
+
+template<bool raw_texture>
+uint16_t SoftwareRenderer::handle_texture_blending(uint16_t texture, uint8_t r, uint8_t g, uint8_t b) {
+    if constexpr (!raw_texture) {
+        uint8_t texture_r = (texture >> 0) & 0x1F;
+        uint8_t texture_g = (texture >> 5) & 0x1F;
+        uint8_t texture_b = (texture >> 10) & 0x1F;
+
+        // 8-bit color channels are blended as follows: (texture * color) / 128
+        // Use 0x80 >> 3 = 0x10 here since we have 5-bit colors
+        uint16_t blend_r = std::min((texture_r * static_cast<uint32_t>(r)) / 0x10, 0x1FU);
+        uint16_t blend_g = std::min((texture_g * static_cast<uint32_t>(g)) / 0x10, 0x1FU);
+        uint16_t blend_b = std::min((texture_b * static_cast<uint32_t>(b)) / 0x10, 0x1FU);
+        return (blend_r << 0) | (blend_g << 5) | (blend_b << 10) | (texture >> 15) << 15;
+    }
+
+    return texture;
 }
 
 }
