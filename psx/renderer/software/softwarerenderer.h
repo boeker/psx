@@ -86,14 +86,23 @@ public:
     /*
      * GPU settings that affect rendering
      */
-    void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
-    void set_drawing_offset(int32_t x, int32_t y);
-    void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
-    void set_display_area_color_depth(bool enable_24_bit);
-    // Sets draw mode settings from GP0(0xE1)
+    // GP0(0xE1)
     void set_draw_mode_settings(uint32_t draw_mode_settings);
     // Sets subset of draw mode settings from texpage attribute in textured polygon
     void set_draw_mode_texpage_settings(uint16_t texpage);
+    // GP0(0xE2)
+    void set_texture_window_settings(uint32_t texture_window_settings);
+    // GP0(0xE3) and GP0(0xE4)
+    void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
+    // GP0(0xE5)
+    void set_drawing_offset(int32_t x, int32_t y);
+    // GP0(0xE6)
+    void set_mask_bit_settings(uint32_t mask_bit_settings);
+
+    // GP1(0x05), GP1(0x06), and GP1(0x07)
+    void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+    // GP1(0x08) (one bit of it)
+    void set_display_area_color_depth(bool enable_24_bit);
 
     /*
      * VRAM manipulation

@@ -218,30 +218,6 @@ void SoftwareRenderer::reset() {
     display_area_24_bit = false;
 }
 
-void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
-    drawing_area_top_left_x = std::min(top_left_x, 1024U);
-    drawing_area_top_left_y = std::min(top_left_y, 512U);
-    drawing_area_bot_right_x = std::min(bot_right_x, 1024U);
-    drawing_area_bot_right_y = std::min(bot_right_y, 512U);
-}
-
-void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
-    drawing_offset_x = x;
-    drawing_offset_y = y;
-}
-
-void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
-    display_area_top_left_x = x;
-    display_area_top_left_y = y;
-    display_area_width = width;
-    display_area_height = height;
-
-}
-
-void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
-    display_area_24_bit = enable_24_bit;
-}
-
 void SoftwareRenderer::set_draw_mode_settings(uint32_t draw_mode_settings) {
     // GP0(0xE1): Draw mode settings/texpage
     // 31-24 Command (0xE1)
@@ -277,6 +253,53 @@ void SoftwareRenderer::set_draw_mode_texpage_settings(uint16_t texpage) {
     texpage_colors = (texpage >> 7) & 0x3;
     semi_transparency_mode = (texpage >> 5) & 0x3;
     texpage_base = texpage & 0x1F;
+}
+
+void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_settings) {
+    // GP0(0xE2): Texture window setting
+    // 23-20 Unused, should be zero
+    // 19-15 Texture window offset Y (in 8-pixel steps)
+    // 14-10 Texture window offset X (in 8-pixel steps)
+    //  9- 5 Texture window mask Y (in 8-pixel steps)
+    //  4- 0 Texture window mask X (in 8-pixel steps)
+    // Mask specifies which bits to replace, offset contains new values for these bits:
+    // texture_coordinate = (texture_coordinate & ~(mask*8)) | ((offset & mask)*8)
+    // This allows one to "repeat" a small part of the texture (texture window)
+    // all over the texture page without it actually being there.
+
+    // TODO
+}
+
+void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
+    drawing_area_top_left_x = std::min(top_left_x, 1024U);
+    drawing_area_top_left_y = std::min(top_left_y, 512U);
+    drawing_area_bot_right_x = std::min(bot_right_x, 1024U);
+    drawing_area_bot_right_y = std::min(bot_right_y, 512U);
+}
+
+void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
+    drawing_offset_x = x;
+    drawing_offset_y = y;
+}
+
+void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
+    // GP0(0xE6): Mask bit setting
+    // 23- 2 Unused, should be zero
+    //     1 Check mask before drawing (0 = always draw, 1 = draw if bit 15 is zero)
+    //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
+    // That is, bit 15 acts as a write protection. Works even for VRAM transfers
+    // with the exception of the fill-VRAM command.
+}
+
+void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
+    display_area_top_left_x = x;
+    display_area_top_left_y = y;
+    display_area_width = width;
+    display_area_height = height;
+}
+
+void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
+    display_area_24_bit = enable_24_bit;
 }
 
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
@@ -329,24 +352,6 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
                                                      uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                                      uint16_t palette,
                                                      bool raw_texture, bool semi_transparency) {
-    // GP0(0xE2): Texture window setting
-    // 23-20 Unused, should be zero
-    // 19-15 Texture window offset Y (in 8-pixel steps)
-    // 14-10 Texture window offset X (in 8-pixel steps)
-    //  9- 5 Texture window mask Y (in 8-pixel steps)
-    //  4- 0 Texture window mask X (in 8-pixel steps)
-    // Mask specifies which bits to replace, offset contains new values for these bits:
-    // texture_coordinate = (texture_coordinate & ~(mask*8)) | ((offset & mask)*8)
-    // This allows one to "repeat" a small part of the texture (texture window)
-    // all over the texture page without it actually being there.
-
-    // GP0(0xE6): Mask bit setting
-    // 23- 2 Unused, should be zero
-    //     1 Check mask before drawing (0 = always draw, 1 = draw if bit 15 is zero)
-    //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
-    // That is, bit 15 acts as a write protection. Works even for VRAM transfers
-    // with the exception of the fill-VRAM command.
-
     ColoredTexturedPoint p1 = {
         vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
         tcx(tc1), tcy(tc1),
