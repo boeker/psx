@@ -92,7 +92,7 @@ public:
     void set_display_area_color_depth(bool enable_24_bit);
     // Sets draw mode settings from GP0(0xE1)
     void set_draw_mode_settings(uint32_t draw_mode_settings);
-    // Sets draw mode settings from texpage attribute in textured polygon
+    // Sets subset of draw mode settings from texpage attribute in textured polygon
     void set_draw_mode_texpage_settings(uint16_t texpage);
 
     /*
