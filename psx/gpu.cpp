@@ -1067,6 +1067,8 @@ void GPU::GP0TextureWindowSetting() {
     this->textureWindowOffsetY = (gp0[0] >> 15) & 0x1F;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - TextureWindowSetting({:d}, {:d}, {:d}, {:d})", this->textureWindowMaskX, this->textureWindowMaskY, this->textureWindowOffsetX, this->textureWindowOffsetY);
+
+    renderer->set_texture_window_settings(gp0[0]);
 }
 
 void GPU::GP0SetDrawingAreaTopLeft() {
@@ -1118,6 +1120,8 @@ void GPU::GP0MaskBitSetting() {
 
     setGPUStatusRegisterBit(GPUSTAT_SET_MASK, setMaskWhileDrawing);
     setGPUStatusRegisterBit(GPUSTAT_DRAW_PIXELS, checkMaskBeforeDraw);
+
+    renderer->set_mask_bit_settings(gp0[0]);
 }
 
 void GPU::GP1ResetGPU() {
