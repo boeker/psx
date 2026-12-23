@@ -81,6 +81,9 @@ private:
 
     uint32_t texture_window_settings;
 
+    bool check_mask;
+    bool set_mask;
+
 public:
     // Resets internal emulation state (and nothing else)
     void reset();
@@ -110,7 +113,19 @@ public:
      * VRAM manipulation
      */
     void vram_write(uint32_t x, uint32_t y, uint16_t value) {
-        vram.write(x, y, value);
+        if (check_mask) {
+            if (set_mask) {
+                vram.write<true, true>(x, y, value);
+            } else {
+                vram.write<true, false>(x, y, value);
+            }
+        } else {
+            if (set_mask) {
+                vram.write<false, true>(x, y, value);
+            } else {
+                vram.write<false, false>(x, y, value);
+            }
+        }
     }
 
     uint16_t vram_read (uint32_t x, uint32_t y) {
@@ -266,20 +281,24 @@ private:
 
     // draw_triangle
     template<typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering);
+    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
     template<bool semi_transparency, typename TriangleType>
-    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture, bool dithering);
+    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
     template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool raw_texture, bool dithering);
+    void draw_triangle(const TriangleType& t, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool dithering);
+    void draw_triangle(const TriangleType& t, bool dithering, bool check_mask, bool set_mask);
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TriangleType>
+    void draw_triangle(const TriangleType& t, bool check_mask, bool set_mask);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, typename TriangleType>
+    void draw_triangle(const TriangleType& t, bool set_mask);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TriangleType>
     void draw_triangle(const TriangleType& t);
 
     // draw_triangle_pixel
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering>
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TextureType>
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
     void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 
     // Helpers for semi-transparency and texture blending
