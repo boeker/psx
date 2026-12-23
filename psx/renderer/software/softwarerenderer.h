@@ -163,11 +163,19 @@ private:
 
         Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base)
                 : vram(vram) {
-            palette_x = (palette & 0x3F) * 16;
-            palette_y = (palette >> 6) & 0x1FF;
+            // Palette specifies position of texture color palette/color lookup table in VRAM
+            // 15    Unused, should be zero
+            // 14- 6 Y coordinate (in lines)
+            // 5 - 0 X coordinate (in 16-halfword steps)
+            palette_x = (palette & 0x3F) * 16; // at most 1008
+            palette_y = (palette >> 6) & 0x1FF; // at most 511
+
+
+            // The texpage base specified the position of the actual texture in VRAM
+            //  4    Texture page Y base (in 256-line steps)
+            //  3- 0 Texture page X base (in 64-halfword steps)
             base_x = (texpage_base & 0xF) * 64;
             base_y = ((texpage_base >> 4) & 1) * 256;
-
         }
 
         uint16_t get_texel(int32_t tx, int32_t ty) const {

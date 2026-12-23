@@ -329,13 +329,6 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
                                                      uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                                      uint16_t palette,
                                                      bool raw_texture, bool semi_transparency) {
-    // Palette specifies position of texture color palette/color lookup table in VRAM
-    // 15    Unused, should be zero
-    // 14- 6 Y coordinate (in lines)
-    // 5 - 0 X coordinate (in 16-halfword steps)
-    //uint16_t palette_y = (palette >> 6) & 0x1FF; // at most 511
-    //uint16_t palette_x = (palette & 0x3F) * 16; // at most 1008
-
     // GP0(0xE2): Texture window setting
     // 23-20 Unused, should be zero
     // 19-15 Texture window offset Y (in 8-pixel steps)
