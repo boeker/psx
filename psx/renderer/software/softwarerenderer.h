@@ -79,6 +79,8 @@ private:
     uint8_t texpage_colors;
     uint8_t texpage_base;
 
+    uint32_t texture_window_settings;
+
 public:
     // Resets internal emulation state (and nothing else)
     void reset();
@@ -149,15 +151,15 @@ public:
 
 private:
     template<typename Function>
-    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, Function&& f) {
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, uint32_t texture_window_settings, Function&& f) {
         if (texpage_colors == 0) {
-            f(Texture<0>(vram, palette, texpage_base));
+            f(Texture<0>(vram, palette, texpage_base, texture_window_settings));
         } else if (texpage_colors == 1) {
-            f(Texture<1>(vram, palette, texpage_base));
+            f(Texture<1>(vram, palette, texpage_base, texture_window_settings));
         } else if (texpage_colors == 2) {
-            f(Texture<2>(vram, palette, texpage_base));
+            f(Texture<2>(vram, palette, texpage_base, texture_window_settings));
         } else {
-            f(Texture<3>(vram, palette, texpage_base));
+            f(Texture<3>(vram, palette, texpage_base, texture_window_settings));
         }
     }
 
@@ -170,7 +172,12 @@ private:
         uint16_t base_x; // halfwords
         uint16_t base_y; // lines
 
-        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base)
+        uint8_t texture_window_mask_x;
+        uint8_t texture_window_mask_y;
+        uint8_t texture_window_offset_x;
+        uint8_t texture_window_offset_y;
+
+        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base, uint32_t texture_window_settings)
                 : vram(vram) {
             // Palette specifies position of texture color palette/color lookup table in VRAM
             // 15    Unused, should be zero
@@ -185,9 +192,17 @@ private:
             //  3- 0 Texture page X base (in 64-halfword steps)
             base_x = (texpage_base & 0xF) * 64;
             base_y = ((texpage_base >> 4) & 1) * 256;
+
+            texture_window_mask_x = (texture_window_settings & 0x1F) << 3;
+            texture_window_mask_y = ((texture_window_settings >> 5) & 0x1F) << 3;
+            texture_window_offset_x = ((texture_window_settings >> 10) & 0x1F) << 3;
+            texture_window_offset_y = ((texture_window_settings >> 15) & 0x1F) << 3;
         }
 
         uint16_t get_texel(int32_t tx, int32_t ty) const {
+            tx = (tx & ~texture_window_mask_x) | (texture_window_offset_x & texture_window_mask_x);
+            ty = (ty & ~texture_window_mask_y) | (texture_window_offset_y & texture_window_mask_y);
+
             if constexpr (texpage_colors == 0) {
                 // 4-bit texture
                 uint16_t texture_data = vram.read(base_x + (tx / 4), base_y + ty);

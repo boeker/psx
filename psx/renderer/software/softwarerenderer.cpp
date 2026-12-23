@@ -216,6 +216,8 @@ void SoftwareRenderer::reset() {
     display_area_width = 640;
     display_area_height = 480;
     display_area_24_bit = false;
+
+    texture_window_settings = 0;
 }
 
 void SoftwareRenderer::set_draw_mode_settings(uint32_t draw_mode_settings) {
@@ -267,10 +269,7 @@ void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_setti
     // This allows one to "repeat" a small part of the texture (texture window)
     // all over the texture page without it actually being there.
 
-    // TODO
-    if (texture_window_settings & 0x000F'FFFF) {
-        LOGL_RND(LogLevel::WARNING, "Texture window not implemented: {:08X}", texture_window_settings);
-    }
+    this->texture_window_settings = texture_window_settings;
 }
 
 void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
@@ -376,7 +375,7 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors,
+    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         draw_triangle<ShadedTexturedTriangle<TextureType>>(
             ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3), semi_transparency, semi_transparency_mode, raw_texture, dithering);
@@ -455,7 +454,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors,
+    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         draw_triangle<ShadedTexturedTriangle<TextureType>>(
             ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3),
