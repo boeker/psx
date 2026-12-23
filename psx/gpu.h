@@ -146,8 +146,8 @@ private:
     uint32_t gp1;
     uint32_t gpuStatusRegister;
 
-    bool texturedRectangleXFlip;
-    bool texturedRectangleYFlip;
+    bool textured_rectangle_x_flip;
+    bool textured_rectangle_y_flip;
 
     uint32_t drawing_area_top_left_x;
     uint32_t drawing_area_top_left_y;

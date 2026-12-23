@@ -69,17 +69,35 @@ private:
     uint32_t display_area_height;
     bool display_area_24_bit;
 
+    // Draw mode settings
+    bool textured_rectangle_y_flip;
+    bool textured_rectangle_x_flip;
+    bool texture_disable;
+    bool drawing_to_display_area_allowed;
+    bool dithering;
+    uint8_t semi_transparency_mode;
+    uint8_t texpage_colors;
+    uint8_t texpage_base;
+
 public:
     // Resets internal emulation state (and nothing else)
     void reset();
 
-    // GPU settings that affect rendering
+    /*
+     * GPU settings that affect rendering
+     */
     void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
     void set_drawing_offset(int32_t x, int32_t y);
     void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
     void set_display_area_color_depth(bool enable_24_bit);
+    // Sets draw mode settings from GP0(0xE1)
+    void set_draw_mode_settings(uint32_t draw_mode_settings);
+    // Sets draw mode settings from texpage attribute in textured polygon
+    void set_draw_mode_texpage_settings(uint16_t texpage);
 
-    // VRAM manipulation
+    /*
+     * VRAM manipulation
+     */
     void vram_write(uint32_t x, uint32_t y, uint16_t value) {
         vram.write(x, y, value);
     }
@@ -89,47 +107,48 @@ public:
     }
     void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
 
-    // Drawing
+    /*
+     * Drawing
+     */
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                       uint16_t texpage, bool semi_transparency);
+                       bool semi_transparency);
     void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                               uint32_t c1, uint32_t c2, uint32_t c3,
-                              uint16_t texpage, bool semi_transparency);
+                              bool semi_transparency);
     void draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                 uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                uint16_t palette, uint16_t texpage,
+                                uint16_t palette,
                                 bool raw_texture, bool semi_transparency);
     void draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                        uint32_t c1, uint32_t c2, uint32_t c3,
                                        uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                       uint16_t palette, uint16_t texpage,
+                                       uint16_t palette,
                                        bool raw_texture, bool semi_transparency);
 
     void draw_line(uint32_t v1, uint32_t v2, uint32_t c,
-                   uint16_t texpage, bool semi_transparency);
+                   bool semi_transparency);
     void draw_shaded_line(uint32_t v1, uint32_t v2,
                           uint32_t c1, uint32_t c2,
-                          uint16_t texpage, bool semi_transparency);
+                          bool semi_transparency);
 
     void draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
-                        uint16_t texpage, bool semi_transparency);
+                        bool semi_transparency);
     void draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
                                  uint32_t c, uint16_t tc,
-                                 uint16_t palette, uint16_t texpage,
+                                 uint16_t palette,
                                  bool raw_texture, bool semi_transparency);
 
 private:
     template<typename Function>
-    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint16_t texpage, Function&& f) {
-        uint8_t texpage_colors = (texpage >> 7) & 0x3;
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, Function&& f) {
         if (texpage_colors == 0) {
-            f(Texture<0>(vram, palette, texpage));
+            f(Texture<0>(vram, palette, texpage_base));
         } else if (texpage_colors == 1) {
-            f(Texture<1>(vram, palette, texpage));
+            f(Texture<1>(vram, palette, texpage_base));
         } else if (texpage_colors == 2) {
-            f(Texture<2>(vram, palette, texpage));
+            f(Texture<2>(vram, palette, texpage_base));
         } else {
-            f(Texture<3>(vram, palette, texpage));
+            f(Texture<3>(vram, palette, texpage_base));
         }
     }
 
@@ -142,14 +161,12 @@ private:
         uint16_t base_x; // halfwords
         uint16_t base_y; // lines
 
-        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage)
+        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base)
                 : vram(vram) {
-            assert(texpage_colors == (texpage >> 7) & 0x3);
-
             palette_x = (palette & 0x3F) * 16;
             palette_y = (palette >> 6) & 0x1FF;
-            base_x = (texpage & 0xF) * 64;
-            base_y = ((texpage >> 4) & 1) * 256;
+            base_x = (texpage_base & 0xF) * 64;
+            base_y = ((texpage_base >> 4) & 1) * 256;
 
         }
 
