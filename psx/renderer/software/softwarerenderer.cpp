@@ -268,6 +268,9 @@ void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_setti
     // all over the texture page without it actually being there.
 
     // TODO
+    if (texture_window_settings & 0x000F'FFFF) {
+        LOGL_RND(LogLevel::WARNING, "Texture window not implemented: {:08X}", texture_window_settings);
+    }
 }
 
 void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
@@ -289,6 +292,11 @@ void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
     //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
     // That is, bit 15 acts as a write protection. Works even for VRAM transfers
     // with the exception of the fill-VRAM command.
+
+    // TODO 
+    if (mask_bit_settings & 0x3) {
+        LOGL_RND(LogLevel::WARNING, "Mask bit not implemented: {:08X}", mask_bit_settings);
+    }
 }
 
 void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
