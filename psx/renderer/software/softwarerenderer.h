@@ -224,6 +224,12 @@ private:
         }
     };
 
+    struct Color24 {
+        uint8_t r;
+        uint8_t g;
+        uint8_t b;
+    };
+
     struct ColoredPoint {
         int32_t x;
         int32_t y;
@@ -293,10 +299,9 @@ private:
     // Helpers for semi-transparency and texture blending
     template<bool semi_transparency, uint8_t semi_transparency_mode>
     uint16_t handle_semi_transparency(int32_t x, int32_t y, uint16_t front);
-    template<bool raw_texture, bool dithering>
-    uint16_t handle_texture_blending(uint32_t x, uint32_t y, uint16_t texture, uint8_t r, uint8_t g, uint8_t b);
+    Color24 blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b);
     template<bool dithering>
-    uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, uint8_t r, uint8_t g, uint8_t b);
+    uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color);
 
     // Helpers to resolve function parameters to template parameters
     template<typename Function>

@@ -523,7 +523,7 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
 
 template<SoftwareRenderer::PixelDrawingConfiguration config>
 void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
-    uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, r, g, b);
+    uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
 
     // Always perform semi-transparency (if enabled)
     color = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, color);
@@ -533,18 +533,20 @@ void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_
 
 template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
 void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b) {
-    uint16_t color = texture.get_texel(tx, ty);
-    bool semi_transparent = color & 0x8000;
+    uint16_t texel = texture.get_texel(tx, ty);
+    bool semi_transparent = texel & 0x8000;
 
-    if (color) { // Texture color 0x0000 is always completely transparent
-        color = handle_texture_blending<config.raw_texture, config.dithering>(x, y, color, r, g, b);
+    if (texel) { // Texture color 0x0000 is always completely transparent
+        if constexpr (!config.raw_texture) {
+            texel = convert_24bit_to_15bit<config.dithering>(x, y, blend_texture(texel, r, g, b));
+        }
 
         // Apply semi-transparency only if texel is semi-transparent
         if (semi_transparent) {
-            color = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, color);
+            texel = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, texel);
         }
 
-        vram.write<config.check_mask, config.set_mask>(x, y, color | (semi_transparent ? 0x8000 : 0x0000));
+        vram.write<config.check_mask, config.set_mask>(x, y, texel | (semi_transparent ? 0x8000 : 0x0000));
     }
 }
 
@@ -587,25 +589,21 @@ uint16_t SoftwareRenderer::handle_semi_transparency(int32_t x, int32_t y, uint16
     return front;
 }
 
-template<bool raw_texture, bool dithering>
-uint16_t SoftwareRenderer::handle_texture_blending(uint32_t x, uint32_t y, uint16_t texture, uint8_t r, uint8_t g, uint8_t b) {
-    if constexpr (!raw_texture) {
-        uint8_t texture_r = (texture >> 0) & 0x1F;
-        uint8_t texture_g = (texture >> 5) & 0x1F;
-        uint8_t texture_b = (texture >> 10) & 0x1F;
+SoftwareRenderer::Color24 SoftwareRenderer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
+    uint8_t texel_r = (texel >> 0) & 0x1F;
+    uint8_t texel_g = (texel >> 5) & 0x1F;
+    uint8_t texel_b = (texel >> 10) & 0x1F;
 
-        // 8-bit color channels are blended as follows: (texture * color) / 128
-        uint16_t blend_r = std::min(((texture_r << 3) * static_cast<uint32_t>(r)) / 0x80, 0xFFU);
-        uint16_t blend_g = std::min(((texture_g << 3) * static_cast<uint32_t>(g)) / 0x80, 0xFFU);
-        uint16_t blend_b = std::min(((texture_b << 3) * static_cast<uint32_t>(b)) / 0x80, 0xFFU);
-        return convert_24bit_to_15bit<dithering>(x, y, blend_r, blend_g, blend_b);
-    }
-
-    return texture;
+    // 8-bit color channels are blended as follows: (texel * color) / 128
+    return Color24 {
+        static_cast<uint8_t>(std::min(((texel_r << 3) * static_cast<uint32_t>(r)) / 0x80, 0xFFU)),
+        static_cast<uint8_t>(std::min(((texel_g << 3) * static_cast<uint32_t>(g)) / 0x80, 0xFFU)),
+        static_cast<uint8_t>(std::min(((texel_b << 3) * static_cast<uint32_t>(b)) / 0x80, 0xFFU))
+    };
 }
 
 template<bool dithering>
-uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, uint8_t r, uint8_t g, uint8_t b) {
+uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color) {
     if constexpr (dithering) {
         constexpr int32_t dithering_table[4][4] = {
             { -4, +0, -3, +1 },
@@ -614,12 +612,12 @@ uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, uint8_
             { +3, -1, +2, -2 }
         };
 
-        r = std::max(std::min(r + dithering_table[x % 4][y % 4], 0xFF), 0x00);
-        g = std::max(std::min(g + dithering_table[x % 4][y % 4], 0xFF), 0x00);
-        b = std::max(std::min(b + dithering_table[x % 4][y % 4], 0xFF), 0x00);
+        color.r = std::max(std::min(color.r + dithering_table[x % 4][y % 4], 0xFF), 0x00);
+        color.g = std::max(std::min(color.g + dithering_table[x % 4][y % 4], 0xFF), 0x00);
+        color.b = std::max(std::min(color.b + dithering_table[x % 4][y % 4], 0xFF), 0x00);
     }
 
-    return ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10);
+    return ((color.r >> 3) << 0) | ((color.g >> 3) << 5) | ((color.b >> 3) << 10);
 }
 
 template<typename Function>
