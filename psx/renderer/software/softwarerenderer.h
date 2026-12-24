@@ -292,7 +292,7 @@ private:
 
     // Pixel drawing
     template<PixelDrawingConfiguration config>
-    void draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b);
+    void draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b);
     template<PixelDrawingConfiguration config, typename TextureType>
     void draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b);
 

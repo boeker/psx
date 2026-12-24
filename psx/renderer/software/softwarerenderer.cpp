@@ -505,7 +505,7 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
 
-    draw_shaded_pixel<config>(x, y, r, g, b);
+    draw_colored_pixel<config>(x, y, r, g, b);
 }
 
 template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
@@ -522,7 +522,7 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
 
 
 template<SoftwareRenderer::PixelDrawingConfiguration config>
-void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
+void SoftwareRenderer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
 
     // Always perform semi-transparency (if enabled)
