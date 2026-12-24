@@ -341,9 +341,10 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
         vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
-    ShadedTriangle shaded_triangle(a, b, c);
 
-    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, semi_transparency_mode, false, dithering, check_mask, set_mask);
+    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, dithering, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        draw_triangle<config, ShadedTriangle>(ShadedTriangle(a, b, c));
+    });
 }
 
 void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
@@ -377,8 +378,9 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
 
     create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        draw_triangle<ShadedTexturedTriangle<TextureType>>(
-            ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3), semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask);
+        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
+        });
     });
 }
 
@@ -417,11 +419,13 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
         x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
         r, g, b
     };
-    ShadedTriangle shaded_triangle(p1, p2, p3);
-    ShadedTriangle shaded_triangle2(p2, p3, p4);
+
     // Rectangles are never dithered!
-    draw_triangle<ShadedTriangle>(shaded_triangle, semi_transparency, semi_transparency_mode, false, false, check_mask, set_mask);
-    draw_triangle<ShadedTriangle>(shaded_triangle2, semi_transparency, semi_transparency_mode, false, false, check_mask, set_mask);
+    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, false, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        draw_triangle<config, ShadedTriangle>(ShadedTriangle(p1, p2, p3));
+        draw_triangle<config, ShadedTriangle>(ShadedTriangle(p2, p3, p4));
+    });
+
 }
 
 void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
@@ -456,74 +460,14 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
 
     create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        draw_triangle<ShadedTexturedTriangle<TextureType>>(
-            ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3),
-            semi_transparency, semi_transparency_mode, raw_texture, false, check_mask, set_mask);
-        draw_triangle<ShadedTexturedTriangle<TextureType>>(
-            ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4),
-            semi_transparency, semi_transparency_mode, raw_texture, false, check_mask, set_mask);
+        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, false, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
+            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4));
+        });
     });
 }
 
-template<typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask) {
-    if (semi_transparency) {
-        draw_triangle<true>(t, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask);
-    } else {
-        draw_triangle<false>(t, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask);
-    }
-}
-
-template<bool semi_transparency, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask) {
-    if (semi_transparency_mode == 0) {
-        draw_triangle<semi_transparency, 0>(t, raw_texture, dithering, check_mask, set_mask);
-    } else if (semi_transparency_mode == 1) {
-        draw_triangle<semi_transparency, 1>(t, raw_texture, dithering, check_mask, set_mask);
-    } else if (semi_transparency_mode == 2) {
-        draw_triangle<semi_transparency, 2>(t, raw_texture, dithering, check_mask, set_mask);
-    } else {
-        draw_triangle<semi_transparency, 3>(t, raw_texture, dithering, check_mask, set_mask);
-    }
-}
-
-template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, bool raw_texture, bool dithering, bool check_mask, bool set_mask) {
-    if (raw_texture) {
-        draw_triangle<semi_transparency, semi_transparency_mode, true>(t, dithering, check_mask, set_mask);
-    } else {
-        draw_triangle<semi_transparency, semi_transparency_mode, false>(t, dithering, check_mask, set_mask);
-    }
-}
-
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, bool dithering, bool check_mask, bool set_mask) {
-    if (dithering) {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, true>(t, check_mask, set_mask);
-    } else {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, false>(t, check_mask, set_mask);
-    }
-}
-
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, bool check_mask, bool set_mask) {
-    if (check_mask) {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, dithering, true>(t, set_mask);
-    } else {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, dithering, false>(t, set_mask);
-    }
-}
-
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t, bool set_mask) {
-    if (set_mask) {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, true>(t);
-    } else {
-        draw_triangle<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, false>(t);
-    }
-}
-
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TriangleType>
+template<SoftwareRenderer::PixelDrawingConfiguration config, typename TriangleType>
 void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     auto a = t.a;
     auto b = t.b;
@@ -549,22 +493,22 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
                 continue;
             }
 
-            draw_triangle_pixel<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask>(t, x, y, alpha, beta, gamma);
+            draw_triangle_pixel<config>(t, x, y, alpha, beta, gamma);
         }
     }
 
 }
 
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+template<SoftwareRenderer::PixelDrawingConfiguration config>
 void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
 
-    draw_shaded_pixel<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask>(x, y, r, g, b);
+    draw_shaded_pixel<config>(x, y, r, g, b);
 }
 
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
 void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
@@ -573,34 +517,34 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
     int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
     int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
 
-    draw_textured_pixel<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask, TextureType>(x, y, t.texture, tx, ty, r, g, b);
+    draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, r, g, b);
 }
 
 
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+template<SoftwareRenderer::PixelDrawingConfiguration config>
 void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
-    uint16_t color = convert_24bit_to_15bit<dithering>(x, y, r, g, b);
+    uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, r, g, b);
 
     // Always perform semi-transparency (if enabled)
-    color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+    color = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, color);
 
-    vram.write<check_mask, set_mask>(x, y, color);
+    vram.write<config.check_mask, config.set_mask>(x, y, color);
 }
 
-template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
 void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t color = texture.get_texel(tx, ty);
     bool semi_transparent = color & 0x8000;
 
     if (color) { // Texture color 0x0000 is always completely transparent
-        color = handle_texture_blending<raw_texture, dithering>(x, y, color, r, g, b);
+        color = handle_texture_blending<config.raw_texture, config.dithering>(x, y, color, r, g, b);
 
         // Apply semi-transparency only if texel is semi-transparent
         if (semi_transparent) {
-            color = handle_semi_transparency<semi_transparency, semi_transparency_mode>(x, y, color);
+            color = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, color);
         }
 
-        vram.write<check_mask, set_mask>(x, y, color | (semi_transparent ? 0x8000 : 0x0000));
+        vram.write<config.check_mask, config.set_mask>(x, y, color | (semi_transparent ? 0x8000 : 0x0000));
     }
 }
 

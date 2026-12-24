@@ -280,31 +280,82 @@ private:
     };
 
     // Helpers to resolve function parameters to template parameters
-    template<typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
-    template<bool semi_transparency, typename TriangleType>
-    void draw_triangle(const TriangleType& t, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool dithering, bool check_mask, bool set_mask);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool check_mask, bool set_mask);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, typename TriangleType>
-    void draw_triangle(const TriangleType& t, bool set_mask);
+    struct PixelDrawingConfiguration {
+        bool semi_transparency;
+        uint8_t semi_transparency_mode;
+        bool raw_texture;
+        bool dithering;
+        bool check_mask;
+        bool set_mask;
+    };
+
+    template<typename Function>
+    static void dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function) {
+
+        auto dispatch_set_mask = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture, bool t_dithering, bool t_check_mask>() {
+            if (set_mask) {
+                std::forward<Function>(function).template operator()<PixelDrawingConfiguration {t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, t_check_mask, true}>();
+            } else {
+                std::forward<Function>(function).template operator()<PixelDrawingConfiguration {t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, t_check_mask, false}>();
+            }
+        };
+
+        auto dispatch_check_mask = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture, bool t_dithering>() {
+            if (check_mask) {
+                dispatch_set_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, true>();
+            } else {
+                dispatch_set_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, false>();
+            }
+        };
+
+        auto dispatch_dithering = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture>() {
+            if (dithering) {
+                dispatch_check_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, true>();
+            } else {
+                dispatch_check_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, false>();
+            }
+        };
+
+        auto dispatch_raw_texture = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode>() {
+            if (raw_texture) {
+                dispatch_dithering.template operator()<t_semi_transparency, t_semi_transparency_mode, true>();
+            } else {
+                dispatch_dithering.template operator()<t_semi_transparency, t_semi_transparency_mode, false>();
+            }
+        };
+
+        auto dispatch_semi_transparency_mode = [&]<bool t_semi_transparency>() {
+            if (semi_transparency_mode == 0) {
+                dispatch_raw_texture.template operator()<t_semi_transparency, 0>();
+            } else if (semi_transparency_mode == 1) {
+                dispatch_raw_texture.template operator()<t_semi_transparency, 1>();
+            } else if (semi_transparency_mode == 2) {
+                dispatch_raw_texture.template operator()<t_semi_transparency, 2>();
+            } else if (semi_transparency_mode == 3) {
+                dispatch_raw_texture.template operator()<t_semi_transparency, 3>();
+            }
+        };
+
+        if (semi_transparency) {
+            dispatch_semi_transparency_mode.template operator()<true>();
+        } else {
+            dispatch_semi_transparency_mode.template operator()<false>();
+        }
+    }
+
 
     // Triangle drawing
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TriangleType>
+    template<PixelDrawingConfiguration config, typename TriangleType>
     void draw_triangle(const TriangleType& t);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+    template<PixelDrawingConfiguration config>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+    template<PixelDrawingConfiguration config, typename TextureType>
     void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 
     // Pixel drawing
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+    template<PixelDrawingConfiguration config>
     void draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b);
-    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+    template<PixelDrawingConfiguration config, typename TextureType>
     void draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b);
 
     // Helpers for semi-transparency and texture blending
