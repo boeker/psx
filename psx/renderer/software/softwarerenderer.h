@@ -297,8 +297,8 @@ private:
     void draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b);
 
     // Helpers for semi-transparency and texture blending
-    template<bool semi_transparency, uint8_t semi_transparency_mode>
-    uint16_t handle_semi_transparency(int32_t x, int32_t y, uint16_t front);
+    template<uint8_t semi_transparency_mode>
+    uint16_t apply_semi_transparency(uint16_t front, uint16_t back);
     Color24 blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b);
     template<bool dithering>
     uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color);

@@ -526,7 +526,9 @@ void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_
     uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
 
     // Always perform semi-transparency (if enabled)
-    color = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, color);
+    if constexpr (config.semi_transparency) {
+        color = apply_semi_transparency<config.semi_transparency_mode>(color, vram.read(x, y));
+    }
 
     vram.write<config.check_mask, config.set_mask>(x, y, color);
 }
@@ -541,52 +543,49 @@ void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureTy
             texel = convert_24bit_to_15bit<config.dithering>(x, y, blend_texture(texel, r, g, b));
         }
 
-        // Apply semi-transparency only if texel is semi-transparent
-        if (semi_transparent) {
-            texel = handle_semi_transparency<config.semi_transparency, config.semi_transparency_mode>(x, y, texel);
+        if constexpr (config.semi_transparency) {
+            // Apply semi-transparency only if texel is semi-transparent
+            if (semi_transparent) {
+                texel = apply_semi_transparency<config.semi_transparency_mode>(texel, vram.read(x, y));
+            }
         }
 
         vram.write<config.check_mask, config.set_mask>(x, y, texel | (semi_transparent ? 0x8000 : 0x0000));
     }
 }
 
-template<bool semi_transparency, uint8_t semi_transparency_mode>
-uint16_t SoftwareRenderer::handle_semi_transparency(int32_t x, int32_t y, uint16_t front) {
-    if constexpr (semi_transparency) {
-        uint8_t front_r = (front >> 0) & 0x1F;
-        uint8_t front_g = (front >> 5) & 0x1F;
-        uint8_t front_b = (front >> 10) & 0x1F;
+template<uint8_t semi_transparency_mode>
+uint16_t SoftwareRenderer::apply_semi_transparency(uint16_t front, uint16_t back) {
+    uint8_t front_r = (front >> 0) & 0x1F;
+    uint8_t front_g = (front >> 5) & 0x1F;
+    uint8_t front_b = (front >> 10) & 0x1F;
 
-        uint16_t back = vram_read(x, y);
-        uint8_t back_r = (back >> 0) & 0x1F;
-        uint8_t back_g = (back >> 5) & 0x1F;
-        uint8_t back_b = (back >> 10) & 0x1F;
+    uint8_t back_r = (back >> 0) & 0x1F;
+    uint8_t back_g = (back >> 5) & 0x1F;
+    uint8_t back_b = (back >> 10) & 0x1F;
 
-        int16_t r;
-        int16_t g;
-        int16_t b;
-        if constexpr (semi_transparency_mode == 0) {
-            r = std::min(back_r / 2 + front_r / 2, 0x1F);
-            g = std::min(back_g / 2 + front_g / 2, 0x1F);
-            b = std::min(back_b / 2 + front_b / 2, 0x1F);
-        } else if constexpr (semi_transparency_mode == 1) {
-            r = std::min(back_r + front_r, 0x1F);
-            g = std::min(back_g + front_g, 0x1F);
-            b = std::min(back_b + front_b, 0x1F);
-        } else if constexpr (semi_transparency_mode == 2) {
-            r = std::max(static_cast<int16_t>(back_r) - front_r, 0);
-            g = std::max(static_cast<int16_t>(back_g) - front_g, 0);
-            b = std::max(static_cast<int16_t>(back_b) - front_b, 0);
-        } else {
-            r = std::min(back_r + front_r / 4, 0x1F);
-            g = std::min(back_g + front_g / 4, 0x1F);
-            b = std::min(back_b + front_b / 4, 0x1F);
-        }
-
-        return (r << 0) | (g << 5) | (b << 10);
+    int16_t r;
+    int16_t g;
+    int16_t b;
+    if constexpr (semi_transparency_mode == 0) {
+        r = std::min(back_r / 2 + front_r / 2, 0x1F);
+        g = std::min(back_g / 2 + front_g / 2, 0x1F);
+        b = std::min(back_b / 2 + front_b / 2, 0x1F);
+    } else if constexpr (semi_transparency_mode == 1) {
+        r = std::min(back_r + front_r, 0x1F);
+        g = std::min(back_g + front_g, 0x1F);
+        b = std::min(back_b + front_b, 0x1F);
+    } else if constexpr (semi_transparency_mode == 2) {
+        r = std::max(static_cast<int16_t>(back_r) - front_r, 0);
+        g = std::max(static_cast<int16_t>(back_g) - front_g, 0);
+        b = std::max(static_cast<int16_t>(back_b) - front_b, 0);
+    } else {
+        r = std::min(back_r + front_r / 4, 0x1F);
+        g = std::min(back_g + front_g / 4, 0x1F);
+        b = std::min(back_b + front_b / 4, 0x1F);
     }
 
-    return front;
+    return (r << 0) | (g << 5) | (b << 10);
 }
 
 SoftwareRenderer::Color24 SoftwareRenderer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
