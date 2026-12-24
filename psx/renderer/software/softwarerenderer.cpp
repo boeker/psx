@@ -622,5 +622,72 @@ uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, uint8_
     return ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10);
 }
 
+template<typename Function>
+void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, uint32_t texture_window_settings, Function&& f) {
+    if (texpage_colors == 0) {
+        f(Texture<0>(vram, palette, texpage_base, texture_window_settings));
+    } else if (texpage_colors == 1) {
+        f(Texture<1>(vram, palette, texpage_base, texture_window_settings));
+    } else if (texpage_colors == 2) {
+        f(Texture<2>(vram, palette, texpage_base, texture_window_settings));
+    } else {
+        f(Texture<3>(vram, palette, texpage_base, texture_window_settings));
+    }
+}
+
+template<typename Function>
+void SoftwareRenderer::dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function) {
+
+    auto dispatch_set_mask = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture, bool t_dithering, bool t_check_mask>() {
+        if (set_mask) {
+            std::forward<Function>(function).template operator()<PixelDrawingConfiguration {t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, t_check_mask, true}>();
+        } else {
+            std::forward<Function>(function).template operator()<PixelDrawingConfiguration {t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, t_check_mask, false}>();
+        }
+    };
+
+    auto dispatch_check_mask = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture, bool t_dithering>() {
+        if (check_mask) {
+            dispatch_set_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, true>();
+        } else {
+            dispatch_set_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, t_dithering, false>();
+        }
+    };
+
+    auto dispatch_dithering = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture>() {
+        if (dithering) {
+            dispatch_check_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, true>();
+        } else {
+            dispatch_check_mask.template operator()<t_semi_transparency, t_semi_transparency_mode, t_raw_texture, false>();
+        }
+    };
+
+    auto dispatch_raw_texture = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode>() {
+        if (raw_texture) {
+            dispatch_dithering.template operator()<t_semi_transparency, t_semi_transparency_mode, true>();
+        } else {
+            dispatch_dithering.template operator()<t_semi_transparency, t_semi_transparency_mode, false>();
+        }
+    };
+
+    auto dispatch_semi_transparency_mode = [&]<bool t_semi_transparency>() {
+        if (semi_transparency_mode == 0) {
+            dispatch_raw_texture.template operator()<t_semi_transparency, 0>();
+        } else if (semi_transparency_mode == 1) {
+            dispatch_raw_texture.template operator()<t_semi_transparency, 1>();
+        } else if (semi_transparency_mode == 2) {
+            dispatch_raw_texture.template operator()<t_semi_transparency, 2>();
+        } else if (semi_transparency_mode == 3) {
+            dispatch_raw_texture.template operator()<t_semi_transparency, 3>();
+        }
+    };
+
+    if (semi_transparency) {
+        dispatch_semi_transparency_mode.template operator()<true>();
+    } else {
+        dispatch_semi_transparency_mode.template operator()<false>();
+    }
+}
+
 }
 
