@@ -279,7 +279,7 @@ private:
         ColoredTexturedPoint c;
     };
 
-    // draw_triangle
+    // Helpers to resolve function parameters to template parameters
     template<typename TriangleType>
     void draw_triangle(const TriangleType& t, bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask);
     template<bool semi_transparency, typename TriangleType>
@@ -292,14 +292,20 @@ private:
     void draw_triangle(const TriangleType& t, bool check_mask, bool set_mask);
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, typename TriangleType>
     void draw_triangle(const TriangleType& t, bool set_mask);
+
+    // Triangle drawing
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TriangleType>
     void draw_triangle(const TriangleType& t);
-
-    // draw_triangle_pixel
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
     template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
     void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+
+    // Pixel drawing
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+    void draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b);
+    template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+    void draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b);
 
     // Helpers for semi-transparency and texture blending
     template<bool semi_transparency, uint8_t semi_transparency_mode>

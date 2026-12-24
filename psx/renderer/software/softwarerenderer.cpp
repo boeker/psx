@@ -561,7 +561,24 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
 
-    //uint16_t color = ((r >> 3) << 0) | ((g >> 3) << 5) | ((b >> 3) << 10);
+    draw_shaded_pixel<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask>(x, y, r, g, b);
+}
+
+template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
+void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
+    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
+    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
+
+    int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
+    int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
+
+    draw_textured_pixel<semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask, TextureType>(x, y, t.texture, tx, ty, r, g, b);
+}
+
+
+template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask>
+void SoftwareRenderer::draw_shaded_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t color = convert_24bit_to_15bit<dithering>(x, y, r, g, b);
 
     // Always perform semi-transparency (if enabled)
@@ -571,15 +588,8 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
 }
 
 template<bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, typename TextureType>
-void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
-    int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
-
-    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
-    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
-    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
-
-    uint16_t color = t.texture.get_texel(tx, ty);
+void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b) {
+    uint16_t color = texture.get_texel(tx, ty);
     bool semi_transparent = color & 0x8000;
 
     if (color) { // Texture color 0x0000 is always completely transparent
