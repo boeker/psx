@@ -1094,7 +1094,6 @@ void GPU::GP0SetDrawingOffset() {
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingOffset({:d}, {:d})", signedXOffset, signedYOffset);
     drawing_config.drawing_offset_x = signedXOffset;
     drawing_config.drawing_offset_y = signedYOffset;
-    renderer->set_drawing_offset(drawing_config.drawing_offset_x, drawing_config.drawing_offset_y);
 }
 
 void GPU::GP0MaskBitSetting() {

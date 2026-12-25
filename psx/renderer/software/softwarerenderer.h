@@ -104,8 +104,6 @@ public:
     void set_draw_mode_texpage_settings(uint16_t texpage);
     // GP0(0xE2)
     void set_texture_window_settings(uint32_t texture_window_settings);
-    // GP0(0xE5)
-    void set_drawing_offset(int32_t x, int32_t y);
     // GP0(0xE6)
     void set_mask_bit_settings(uint32_t mask_bit_settings);
 

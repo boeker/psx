@@ -203,9 +203,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 void SoftwareRenderer::reset() {
     vram.reset();
 
-    drawing_offset_x = 0;
-    drawing_offset_y = 0;
-
     display_area_top_left_x = 0;
     display_area_top_left_y = 0;
     display_area_width = 640;
@@ -269,11 +266,6 @@ void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_setti
     this->texture_window_settings = texture_window_settings;
 }
 
-void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
-    drawing_offset_x = x;
-    drawing_offset_y = y;
-}
-
 void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
     // GP0(0xE6): Mask bit setting
     // 23- 2 Unused, should be zero
@@ -318,15 +310,15 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
                                             uint32_t c1, uint32_t c2, uint32_t c3,
                                             bool semi_transparency) {
     ColoredPoint a = {
-        vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
+        vx(v1) + drawing_config->drawing_offset_x, vy(v1) + drawing_config->drawing_offset_y,
         c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
     };
     ColoredPoint b = {
-        vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
+        vx(v2) + drawing_config->drawing_offset_x, vy(v2) + drawing_config->drawing_offset_y,
         c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
     };
     ColoredPoint c = {
-        vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
+        vx(v3) + drawing_config->drawing_offset_x, vy(v3) + drawing_config->drawing_offset_y,
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
@@ -349,17 +341,17 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
                                                      uint16_t palette,
                                                      bool raw_texture, bool semi_transparency) {
     ColoredTexturedPoint p1 = {
-        vx(v1) + drawing_offset_x, vy(v1) + drawing_offset_y,
+        vx(v1) + drawing_config->drawing_offset_x, vy(v1) + drawing_config->drawing_offset_y,
         tcx(tc1), tcy(tc1),
         c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
     };
     ColoredTexturedPoint p2 = {
-        vx(v2) + drawing_offset_x, vy(v2) + drawing_offset_y,
+        vx(v2) + drawing_config->drawing_offset_x, vy(v2) + drawing_config->drawing_offset_y,
         tcx(tc2), tcy(tc2),
         c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
     };
     ColoredTexturedPoint p3 = {
-        vx(v3) + drawing_offset_x, vy(v3) + drawing_offset_y,
+        vx(v3) + drawing_config->drawing_offset_x, vy(v3) + drawing_config->drawing_offset_y,
         tcx(tc3), tcy(tc3),
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
@@ -392,19 +384,19 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
     uint8_t g = (c >> 8) & 0xFF;
     uint8_t b = (c >> 16) & 0xFF;
     ColoredPoint p1 = {
-        x + drawing_offset_x, y + drawing_offset_y,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y,
         r, g, b
     };
     ColoredPoint p2 = {
-        x + drawing_offset_x + width + 1, y + drawing_offset_y,
+        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y,
         r, g, b
     };
     ColoredPoint p3 = {
-        x + drawing_offset_x, y + drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height + 1,
         r, g, b
     };
     ColoredPoint p4 = {
-        x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y + height + 1,
         r, g, b
     };
 
@@ -426,22 +418,22 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
     uint8_t ty = tcy(tc);
 
     ColoredTexturedPoint p1 = {
-        x + drawing_offset_x, y + drawing_offset_y,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y,
         tx, ty,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p2 = {
-        x + drawing_offset_x + width + 1, y + drawing_offset_y,
+        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y,
         tx + width, ty,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p3 = {
-        x + drawing_offset_x, y + drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height + 1,
         tx, ty + height,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p4 = {
-        x + drawing_offset_x + width + 1, y + drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y + height + 1,
         tx + width, ty + height,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
