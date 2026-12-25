@@ -520,7 +520,6 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
     draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, r, g, b);
 }
 
-
 template<SoftwareRenderer::PixelDrawingConfiguration config>
 void SoftwareRenderer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
