@@ -93,9 +93,67 @@ class Bus;
 class SoftwareRenderer;
 
 class GPU {
+public:
+    struct DisplayConfiguration {
+        uint16_t start_of_display_area_x; // half-word address in VRAM
+        uint16_t start_of_display_area_y; // scanline number in VRAM
+        uint16_t horizontal_display_range_x1; // on screen
+        uint16_t horizontal_display_range_x2; // on screen
+        uint16_t vertical_display_range_y1; // on screen
+        uint16_t vertical_display_range_y2; // on screen
+
+        void reset() {
+            start_of_display_area_x = 0;
+            start_of_display_area_y = 0;
+            horizontal_display_range_x1 = 0x200;
+            horizontal_display_range_x2 = 0x200 + 256 * 10;
+            vertical_display_range_y1 = 0x010;
+            vertical_display_range_y2 = 0x010 + 0x010 + 240;
+        }
+    };
+
+    struct DrawingConfiguration {
+        uint32_t drawing_area_top_left_x;
+        uint32_t drawing_area_top_left_y;
+        uint32_t drawing_area_bot_right_x;
+        uint32_t drawing_area_bot_right_y;
+
+        int32_t drawing_offset_x;
+        int32_t drawing_offset_y;
+
+        bool textured_rectangle_x_flip;
+        bool textured_rectangle_y_flip;
+
+        uint8_t texture_window_mask_x;
+        uint8_t texture_window_mask_y;
+        uint8_t texture_window_offset_x;
+        uint8_t texture_window_offset_y;
+
+        void reset() {
+            drawing_area_top_left_x = 0;
+            drawing_area_top_left_y = 0;
+            drawing_area_bot_right_x = 639;
+            drawing_area_bot_right_y = 479;
+
+            drawing_offset_x = 0;
+            drawing_offset_y = 0;
+
+            textured_rectangle_x_flip = false;
+            textured_rectangle_y_flip = false;
+
+            texture_window_mask_x = 0;
+            texture_window_mask_y = 0;
+            texture_window_offset_x = 0;
+            texture_window_offset_y = 0;
+        }
+    };
+
 private:
     Bus *bus;
     SoftwareRenderer *renderer;
+
+    DisplayConfiguration display_config;
+    DrawingConfiguration drawing_config;
 
     enum State {
         IDLE,
@@ -145,31 +203,6 @@ private:
     // Read  GPUSTAT Receive GPU Status Register
     uint32_t gp1;
     uint32_t gpuStatusRegister;
-
-    bool textured_rectangle_x_flip;
-    bool textured_rectangle_y_flip;
-
-    uint32_t drawing_area_top_left_x;
-    uint32_t drawing_area_top_left_y;
-    uint32_t drawing_area_bot_right_x;
-    uint32_t drawing_area_bot_right_y;
-
-    uint16_t startOfDisplayAreaX; // half-word address in VRAM
-    uint16_t startOfDisplayAreaY; // scanline number in VRAM
-
-    uint16_t horizontalDisplayRangeX1; // on screen
-    uint16_t horizontalDisplayRangeX2; // on screen
-
-    uint16_t verticalDisplayRangeY1; // on screen
-    uint16_t verticalDisplayRangeY2; // on screen
-
-    int32_t drawing_offset_x;
-    int32_t drawing_offset_y;
-
-    uint8_t textureWindowMaskX;
-    uint8_t textureWindowMaskY;
-    uint8_t textureWindowOffsetX;
-    uint8_t textureWindowOffsetY;
 
     friend std::ostream& operator<<(std::ostream &os, const GPU &gpu);
 

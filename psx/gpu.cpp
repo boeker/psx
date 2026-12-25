@@ -119,16 +119,8 @@ void GPU::reset() {
     gp1 = 0;
     gpuStatusRegister = 0x144E200D;
 
-    textured_rectangle_x_flip = false;
-    textured_rectangle_y_flip = false;
-
-    drawing_area_top_left_x = 0;
-    drawing_area_top_left_y = 0;
-    drawing_area_bot_right_x = 639;
-    drawing_area_bot_right_y = 479;
-
-    drawing_offset_x = 0;
-    drawing_offset_y = 0;
+    display_config.reset();
+    drawing_config.reset();
 
     //if (renderer) {
     //    renderer->clear();
@@ -598,23 +590,23 @@ uint32_t GPU::get_cycles_per_pixel() {
 }
 
 void GPU::update_drawing_area() {
-    LOGL_GPU(LogLevel::DEBUG, "Updating drawing area to ({:d}, {:d})-({:d}x{:d})", drawing_area_top_left_x, drawing_area_top_left_y, drawing_area_bot_right_x, drawing_area_bot_right_y);
-    renderer->set_drawing_area(drawing_area_top_left_x, drawing_area_top_left_y,
-                               drawing_area_bot_right_x, drawing_area_bot_right_y);
+    LOGL_GPU(LogLevel::DEBUG, "Updating drawing area to ({:d}, {:d})-({:d}x{:d})", drawing_config.drawing_area_top_left_x, drawing_config.drawing_area_top_left_y, drawing_config.drawing_area_bot_right_x, drawing_config.drawing_area_bot_right_y);
+    renderer->set_drawing_area(drawing_config.drawing_area_top_left_x, drawing_config.drawing_area_top_left_y,
+                               drawing_config.drawing_area_bot_right_x, drawing_config.drawing_area_bot_right_y);
 }
 
 void GPU::update_display_area() {
     uint32_t cycles_per_pixel = get_cycles_per_pixel();
     // Horizontal resolution is rounded to multiple of four pixels
-    uint32_t width = ((horizontalDisplayRangeX2 - horizontalDisplayRangeX1) / cycles_per_pixel + 2) & ~0x3;
+    uint32_t width = ((display_config.horizontal_display_range_x2 - display_config.horizontal_display_range_x1) / cycles_per_pixel + 2) & ~0x3;
     // Vertical resolution is not rounded
-    uint32_t height = verticalDisplayRangeY2 - verticalDisplayRangeY1;
+    uint32_t height = display_config.vertical_display_range_y2 - display_config.vertical_display_range_y1;
     if (get_vertical_resolution() == 480) {
         height *= 2;
     }
 
-    LOGL_GPU(LogLevel::DEBUG, "Updating display area to ({:d}, {:d}) of size {:d}x{:d}", startOfDisplayAreaX, startOfDisplayAreaY, width, height);
-    renderer->set_display_area(startOfDisplayAreaX, startOfDisplayAreaY, width, height);
+    LOGL_GPU(LogLevel::DEBUG, "Updating display area to ({:d}, {:d}) of size {:d}x{:d}", display_config.start_of_display_area_x, display_config.start_of_display_area_y, width, height);
+    renderer->set_display_area(display_config.start_of_display_area_x, display_config.start_of_display_area_y, width, height);
 }
 
 void GPU::update_display_area_color_depth() {
@@ -1053,20 +1045,20 @@ void GPU::GP0DrawModeSetting() {
 
     gpuStatusRegister = (gpuStatusRegister & 0xFFFFFC00) | (gp0[0] & 0x000003FF);
     gpuStatusRegister = (gpuStatusRegister & ~(1 << 15)) | ((gp0[0] & (1 << 11)) << 4);
-    textured_rectangle_x_flip = (gp0[0] & (1 << 12));
-    textured_rectangle_y_flip = (gp0[0] & (1 << 13));
+    drawing_config.textured_rectangle_x_flip = (gp0[0] & (1 << 12));
+    drawing_config.textured_rectangle_y_flip = (gp0[0] & (1 << 13));
 
     renderer->set_draw_mode_settings(gp0[0]);
 }
 
 void GPU::GP0TextureWindowSetting() {
     // 0xE2
-    this->textureWindowMaskX = gp0[0] & 0x1F;
-    this->textureWindowMaskY = (gp0[0] >> 5) & 0x1F;
-    this->textureWindowOffsetX = (gp0[0] >> 10) & 0x1F;
-    this->textureWindowOffsetY = (gp0[0] >> 15) & 0x1F;
+    drawing_config.texture_window_mask_x = gp0[0] & 0x1F;
+    drawing_config.texture_window_mask_y = (gp0[0] >> 5) & 0x1F;
+    drawing_config.texture_window_offset_x = (gp0[0] >> 10) & 0x1F;
+    drawing_config.texture_window_offset_y = (gp0[0] >> 15) & 0x1F;
 
-    LOGL_GPU(LogLevel::INFO, "GP0 - TextureWindowSetting({:d}, {:d}, {:d}, {:d})", this->textureWindowMaskX, this->textureWindowMaskY, this->textureWindowOffsetX, this->textureWindowOffsetY);
+    LOGL_GPU(LogLevel::INFO, "GP0 - TextureWindowSetting({:d}, {:d}, {:d}, {:d})", drawing_config.texture_window_mask_x, drawing_config.texture_window_mask_y, drawing_config.texture_window_offset_x, drawing_config.texture_window_offset_y);
 
     renderer->set_texture_window_settings(gp0[0]);
 }
@@ -1078,8 +1070,8 @@ void GPU::GP0SetDrawingAreaTopLeft() {
 
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingAreaTopLeft({:d}, {:d})", xCoord, yCoord);
 
-    drawing_area_top_left_x = xCoord;
-    drawing_area_top_left_y = yCoord;
+    drawing_config.drawing_area_top_left_x = xCoord;
+    drawing_config.drawing_area_top_left_y = yCoord;
 
     update_drawing_area();
 }
@@ -1091,8 +1083,8 @@ void GPU::GP0SetDrawingAreaBottomRight() {
 
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingAreaBottomRight({:d}, {:d})", xCoord, yCoord);
 
-    drawing_area_bot_right_x = xCoord;
-    drawing_area_bot_right_y = yCoord;
+    drawing_config.drawing_area_bot_right_x = xCoord;
+    drawing_config.drawing_area_bot_right_y = yCoord;
 
     update_drawing_area();
 }
@@ -1106,9 +1098,9 @@ void GPU::GP0SetDrawingOffset() {
     int32_t signedYOffset = ((yOffset >> 10) ? 0xFFFFF800 : 0x00000000) | yOffset;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - SetDrawingOffset({:d}, {:d})", signedXOffset, signedYOffset);
-    drawing_offset_x = signedXOffset;
-    drawing_offset_y = signedYOffset;
-    renderer->set_drawing_offset(drawing_offset_x, drawing_offset_y);
+    drawing_config.drawing_offset_x = signedXOffset;
+    drawing_config.drawing_offset_y = signedYOffset;
+    renderer->set_drawing_offset(drawing_config.drawing_offset_x, drawing_config.drawing_offset_y);
 }
 
 void GPU::GP0MaskBitSetting() {
@@ -1132,12 +1124,7 @@ void GPU::GP1ResetGPU() {
     gpuStatusRegister = gpuStatusRegister & ~(1 << GPUSTAT_IRQ);
     setGPUStatusRegisterBit(GPUSTAT_DISPLAY_ENABLE, 1);
     gpuStatusRegister = gpuStatusRegister & ~(3 << GPUSTAT_DMA_DIRECTION0);
-    startOfDisplayAreaX = 0;
-    startOfDisplayAreaY = 0;
-    horizontalDisplayRangeX1 = 0x200;
-    horizontalDisplayRangeX2 = 0x200 + 256 * 10;
-    verticalDisplayRangeY1 = 0x010;
-    verticalDisplayRangeY2 = 0x010 + 0x010 + 240;
+    display_config.reset();
     setGPUStatusRegisterBit(17, 0);
     setGPUStatusRegisterBit(18, 0);
     setGPUStatusRegisterBit(19, 0);
@@ -1148,6 +1135,7 @@ void GPU::GP1ResetGPU() {
     setGPUStatusRegisterBit(14, 0);
 
     // TODO GP0(E1...E6)
+    drawing_config.reset(); // TODO Is this correct?
 
     LOGL_GPU(LogLevel::INFO, "GPUSTAT: 0x{:08X}", gpuStatusRegister);
 }
@@ -1213,10 +1201,10 @@ void GPU::GP1StartOfDisplayArea() {
     // 0x05
     uint32_t parameter = gp1 & 0x00FFFFFF;
 
-    startOfDisplayAreaX = parameter & 0x000003FF;
-    startOfDisplayAreaY = (parameter >> 10) & 0x000001FF;
+    display_config.start_of_display_area_x = parameter & 0x000003FF;
+    display_config.start_of_display_area_y = (parameter >> 10) & 0x000001FF;
 
-    LOGL_GPU(LogLevel::DEBUG, "GP1 - StartOfDisplayArena({:d}, {:d})", startOfDisplayAreaX, startOfDisplayAreaY);
+    LOGL_GPU(LogLevel::DEBUG, "GP1 - StartOfDisplayArena({:d}, {:d})", display_config.start_of_display_area_x, display_config.start_of_display_area_y);
 
     update_display_area();
 }
@@ -1225,10 +1213,10 @@ void GPU::GP1HorizontalDisplayRange() {
     // 0x06
     uint32_t parameter = gp1 & 0x00FFFFFF;
 
-    horizontalDisplayRangeX1 = parameter & 0x00000FFF;
-    horizontalDisplayRangeX2 = (parameter >> 12) & 0x00000FFF;
+    display_config.horizontal_display_range_x1 = parameter & 0x00000FFF;
+    display_config.horizontal_display_range_x2 = (parameter >> 12) & 0x00000FFF;
 
-    LOGL_GPU(LogLevel::DEBUG, "GP1 - HorizontalDisplayRange(0x{:03X}, 0x{:03X})", horizontalDisplayRangeX1, horizontalDisplayRangeX2);
+    LOGL_GPU(LogLevel::DEBUG, "GP1 - HorizontalDisplayRange(0x{:03X}, 0x{:03X})", display_config.horizontal_display_range_x1, display_config.horizontal_display_range_x2);
 
     update_display_area();
 }
@@ -1237,10 +1225,10 @@ void GPU::GP1VerticalDisplayRange() {
     // 0x07
     uint32_t parameter = gp1 & 0x00FFFFFF;
 
-    verticalDisplayRangeY1 = parameter & 0x000003FF;
-    verticalDisplayRangeY2 = (parameter >> 10) & 0x000003FF;
+    display_config.vertical_display_range_y1 = parameter & 0x000003FF;
+    display_config.vertical_display_range_y2 = (parameter >> 10) & 0x000003FF;
 
-    LOGL_GPU(LogLevel::DEBUG, "GP1 - VerticalDisplayRange(0x{:03X}, 0x{:03X})", verticalDisplayRangeY1, verticalDisplayRangeY2);
+    LOGL_GPU(LogLevel::DEBUG, "GP1 - VerticalDisplayRange(0x{:03X}, 0x{:03X})", display_config.vertical_display_range_y1, display_config.vertical_display_range_y2);
 
     update_display_area();
 }
