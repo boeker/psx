@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "gpu.h"
 #include "renderer/renderer.h"
 #include "vram.h"
 
@@ -55,11 +56,6 @@ private:
      */
     VRAM vram;
 
-    uint32_t drawing_area_top_left_x;
-    uint32_t drawing_area_top_left_y;
-    uint32_t drawing_area_bot_right_x;
-    uint32_t drawing_area_bot_right_y;
-
     int32_t drawing_offset_x;
     int32_t drawing_offset_y;
 
@@ -84,9 +80,20 @@ private:
     bool check_mask;
     bool set_mask;
 
+    const GPU::DisplayConfiguration* display_config;
+    const GPU::DrawingConfiguration* drawing_config;
+
 public:
     // Resets internal emulation state (and nothing else)
     void reset();
+
+    void install_display_config(const GPU::DisplayConfiguration* config) {
+        display_config = config;
+    }
+
+    void install_drawing_config(const GPU::DrawingConfiguration* config) {
+        drawing_config = config;
+    }
 
     /*
      * GPU settings that affect rendering
@@ -97,8 +104,6 @@ public:
     void set_draw_mode_texpage_settings(uint16_t texpage);
     // GP0(0xE2)
     void set_texture_window_settings(uint32_t texture_window_settings);
-    // GP0(0xE3) and GP0(0xE4)
-    void set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y);
     // GP0(0xE5)
     void set_drawing_offset(int32_t x, int32_t y);
     // GP0(0xE6)

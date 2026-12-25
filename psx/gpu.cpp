@@ -129,7 +129,11 @@ void GPU::reset() {
 }
 
 void GPU::setRenderer(SoftwareRenderer *renderer) {
+    assert(renderer);
+
     this->renderer = renderer;
+    this->renderer->install_display_config(&display_config);
+    this->renderer->install_drawing_config(&drawing_config);
 }
 
 bool GPU::vBlankOccurred() {
@@ -587,12 +591,6 @@ uint32_t GPU::get_cycles_per_pixel() {
     }
 
     return 2560 / horizontal_resolution;
-}
-
-void GPU::update_drawing_area() {
-    LOGL_GPU(LogLevel::DEBUG, "Updating drawing area to ({:d}, {:d})-({:d}x{:d})", drawing_config.drawing_area_top_left_x, drawing_config.drawing_area_top_left_y, drawing_config.drawing_area_bot_right_x, drawing_config.drawing_area_bot_right_y);
-    renderer->set_drawing_area(drawing_config.drawing_area_top_left_x, drawing_config.drawing_area_top_left_y,
-                               drawing_config.drawing_area_bot_right_x, drawing_config.drawing_area_bot_right_y);
 }
 
 void GPU::update_display_area() {
@@ -1072,8 +1070,6 @@ void GPU::GP0SetDrawingAreaTopLeft() {
 
     drawing_config.drawing_area_top_left_x = xCoord;
     drawing_config.drawing_area_top_left_y = yCoord;
-
-    update_drawing_area();
 }
 
 void GPU::GP0SetDrawingAreaBottomRight() {
@@ -1085,8 +1081,6 @@ void GPU::GP0SetDrawingAreaBottomRight() {
 
     drawing_config.drawing_area_bot_right_x = xCoord;
     drawing_config.drawing_area_bot_right_y = yCoord;
-
-    update_drawing_area();
 }
 
 void GPU::GP0SetDrawingOffset() {

@@ -241,7 +241,6 @@ private:
     bool interlacing_enabled();
     uint32_t get_vertical_resolution();
     uint32_t get_cycles_per_pixel();
-    void update_drawing_area();
     void update_display_area();
     void update_display_area_color_depth();
 

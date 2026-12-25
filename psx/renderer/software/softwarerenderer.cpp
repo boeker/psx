@@ -203,11 +203,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 void SoftwareRenderer::reset() {
     vram.reset();
 
-    drawing_area_top_left_x = 0;
-    drawing_area_top_left_y = 0;
-    drawing_area_bot_right_x = 639;
-    drawing_area_bot_right_y = 479;
-
     drawing_offset_x = 0;
     drawing_offset_y = 0;
 
@@ -272,13 +267,6 @@ void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_setti
     // all over the texture page without it actually being there.
 
     this->texture_window_settings = texture_window_settings;
-}
-
-void SoftwareRenderer::set_drawing_area(uint32_t top_left_x, uint32_t top_left_y, uint32_t bot_right_x, uint32_t bot_right_y) {
-    drawing_area_top_left_x = std::min(top_left_x, 1024U);
-    drawing_area_top_left_y = std::min(top_left_y, 512U);
-    drawing_area_bot_right_x = std::min(bot_right_x, 1024U);
-    drawing_area_bot_right_y = std::min(bot_right_y, 512U);
 }
 
 void SoftwareRenderer::set_drawing_offset(int32_t x, int32_t y) {
@@ -483,8 +471,8 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     int32_t max_x = std::max(a.x, std::max(b.x, c.x));
     int32_t max_y = std::max(a.y, std::max(b.y, c.y));
 
-    for (int32_t x = std::max(min_x, (int32_t)drawing_area_top_left_x); x < std::min(max_x, (int)drawing_area_bot_right_x); ++x) {
-        for (int32_t y = std::max(min_y, (int32_t)drawing_area_top_left_y); y < std::min(max_y, (int32_t)drawing_area_bot_right_y); ++y) {
+    for (int32_t x = std::max(min_x, (int32_t)drawing_config->drawing_area_top_left_x); x < std::min(max_x, (int)drawing_config->drawing_area_bot_right_x); ++x) {
+        for (int32_t y = std::max(min_y, (int32_t)drawing_config->drawing_area_top_left_y); y < std::min(max_y, (int32_t)drawing_config->drawing_area_bot_right_y); ++y) {
             double alpha = static_cast<double>(twice_signed_triangle_area(x, y, b.x, b.y, c.x, c.y)) / total_area;
             double beta = static_cast<double>(twice_signed_triangle_area(x, y, c.x, c.y, a.x, a.y)) / total_area;
             double gamma = static_cast<double>(twice_signed_triangle_area(x, y, a.x, a.y, b.x, b.y)) / total_area;
