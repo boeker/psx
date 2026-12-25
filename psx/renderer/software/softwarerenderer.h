@@ -56,18 +56,6 @@ private:
      */
     VRAM vram;
 
-    bool display_area_24_bit;
-
-    // Draw mode settings
-    bool textured_rectangle_y_flip;
-    bool textured_rectangle_x_flip;
-    bool texture_disable;
-    bool drawing_to_display_area_allowed;
-    bool dithering;
-    uint8_t semi_transparency_mode;
-    uint8_t texpage_colors;
-    uint8_t texpage_base;
-
     const GPU::DisplayConfiguration* display_config;
     const GPU::DrawingConfiguration* drawing_config;
 
@@ -75,6 +63,8 @@ public:
     // Resets internal emulation state (and nothing else)
     void reset();
 
+    // Give renderer access to current GPU settings
+    // Necessary to do before using the renderer
     void install_display_config(const GPU::DisplayConfiguration* config) {
         display_config = config;
     }
@@ -82,14 +72,6 @@ public:
     void install_drawing_config(const GPU::DrawingConfiguration* config) {
         drawing_config = config;
     }
-
-    /*
-     * GPU settings that affect rendering
-     */
-    // GP0(0xE1)
-    void set_draw_mode_settings(uint32_t draw_mode_settings);
-    // Sets subset of draw mode settings from texpage attribute in textured polygon
-    void set_draw_mode_texpage_settings(uint16_t texpage);
 
     /*
      * VRAM manipulation
@@ -161,7 +143,7 @@ private:
         uint8_t texture_window_offset_x;
         uint8_t texture_window_offset_y;
 
-        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base, const GPU::DrawingConfiguration& drawing_config)
+        Texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config)
                 : vram(vram) {
             // Palette specifies position of texture color palette/color lookup table in VRAM
             // 15    Unused, should be zero
@@ -174,8 +156,8 @@ private:
             // The texpage base specified the position of the actual texture in VRAM
             //  4    Texture page Y base (in 256-line steps)
             //  3- 0 Texture page X base (in 64-halfword steps)
-            base_x = (texpage_base & 0xF) * 64;
-            base_y = ((texpage_base >> 4) & 1) * 256;
+            base_x = (drawing_config.texpage_base & 0xF) * 64;
+            base_y = ((drawing_config.texpage_base >> 4) & 1) * 256;
 
             texture_window_mask_x = drawing_config.texture_window_mask_x;
             texture_window_mask_y = drawing_config.texture_window_mask_y;
@@ -287,7 +269,7 @@ private:
 
     // Helpers to resolve function parameters to template parameters
     template<typename Function>
-    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, const GPU::DrawingConfiguration& drawing_config, Function&& f);
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config, Function&& f);
     template<typename Function>
     static void dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function);
 

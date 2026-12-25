@@ -821,7 +821,7 @@ void GPU::GP0Polygon() {
     if (texture) {
         uint16_t palette = tc[0] >> 16;
         uint16_t texpage = tc[1] >> 16;
-        renderer->set_draw_mode_texpage_settings(texpage);
+        set_draw_mode_texpage_settings(texpage);
 
         if (shading) {
             renderer->draw_shaded_textured_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
@@ -875,6 +875,7 @@ void GPU::GP0Line() {
     // This termination code is already removed from gp0Parameters when
     // this method is called
 
+    drawing_config.dithering = true; // Lines are always dithered, TODO: Let renderer handle this
 
     bool shading = gp0_command & 0x10;
     bool poly_line = gp0_command & 0x08;
@@ -1023,27 +1024,46 @@ void GPU::GP0CopyRectangleVRAMToCPU() {
 }
 
 void GPU::GP0DrawModeSetting() {
-    // 0xE1h - Draw Mode setting (aka "Texpage")
-    // 0-3   Texture page X Base   (N*64) (ie. in 64-halfword steps)    ;GPUSTAT.0-3
-    // 4     Texture page Y Base   (N*256) (ie. 0 or 256)               ;GPUSTAT.4
-    // 5-6   Semi Transparency     (0=B/2+F/2, 1=B+F, 2=B-F, 3=B+F/4)   ;GPUSTAT.5-6
-    // 7-8   Texture page colors   (0=4bit, 1=8bit, 2=15bit, 3=Reserved);GPUSTAT.7-8
-    // 9     Dither 24bit to 15bit (0=Off/strip LSBs, 1=Dither Enabled) ;GPUSTAT.9
-    // 10    Drawing to display area (0=Prohibited, 1=Allowed)          ;GPUSTAT.10
-    // 11    Texture Disable (0=Normal, 1=Disable if GP1(09h).Bit0=1)   ;GPUSTAT.15
-    //         (Above might be chipselect for (absent) second VRAM chip?)
-    // 12    Textured Rectangle X-Flip   (BIOS does set this bit on power-up...?)
-    // 13    Textured Rectangle Y-Flip   (BIOS does set it equal to GPUSTAT.13...?)
-    // 14-23 Not used (should be 0)
+    // GP0(0xE1): Draw mode settings/texpage
+    // 31-24 Command (0xE1)
+    // 23-14 Unused, should be zero
+    // 13    Textured rectangle Y-flip
+    // 12    Textured rectangle X-flip
+    // 11    Texture disable (0 = normal, 1 = disable if disabling enabled via GP1(0x09))
+    // 10    Drawing to display area (0 = prohibited, 1 = allowed)
+    //  9    Dither 24 bit to 15 bit (0 = off/strip LSBs, 1 = dithering enabled)
+    //  8- 7 Texture page colors (0 = 4 bit, 1 = 8 bit, 2 = 15bit, 3 = 15bit)
+    //  6- 5 Semi-transparency (0 = b/2 + f/2, 1 = b + f, 2 = b - f, 3 = b + f/4)
+    //  4    Texture page Y base (in 256-line steps)
+    //  3- 0 Texture page X base (in 64-halfword steps)
 
     LOGL_GPU(LogLevel::INFO, "GP0 - DrawModeSetting");
 
     gpuStatusRegister = (gpuStatusRegister & 0xFFFFFC00) | (gp0[0] & 0x000003FF);
     gpuStatusRegister = (gpuStatusRegister & ~(1 << 15)) | ((gp0[0] & (1 << 11)) << 4);
-    drawing_config.textured_rectangle_x_flip = (gp0[0] & (1 << 12));
-    drawing_config.textured_rectangle_y_flip = (gp0[0] & (1 << 13));
 
-    renderer->set_draw_mode_settings(gp0[0]);
+    drawing_config.textured_rectangle_y_flip = (gp0[0] >> 13) & 0x1;
+    drawing_config.textured_rectangle_x_flip = (gp0[0] >> 12) & 0x1;
+    drawing_config.drawing_to_display_area_allowed = (gp0[0] >> 10) & 0x1;
+    drawing_config.dithering = (gp0[0] >> 9) & 0x1;
+
+    // The remaining settings are shared with the texpage attribute
+    set_draw_mode_texpage_settings(gp0[0] & 0xFFFF);
+}
+
+void GPU::set_draw_mode_texpage_settings(uint16_t texpage) {
+    // The texpage attribute in a texture polygon is a subset of GP0(0xE1):
+    // 15-12 Unused, should be zero
+    // 11    Texture disable, cf. GP0(0xE1)
+    // 10- 9 Unused
+    //  8- 7 Texture page colors, cf. GP0(0xE1)
+    //  6- 5 Semi-transparency, cf. GP0(0xE1)
+    //  4    Texture page Y base, cf. GP0(0xE1)
+    //  3- 0 Texture page X base, cf. GP0(0xE1)
+    drawing_config.texture_disable = (texpage >> 11) & 0x1;
+    drawing_config.texpage_colors = (texpage >> 7) & 0x3;
+    drawing_config.semi_transparency_mode = (texpage >> 5) & 0x3;
+    drawing_config.texpage_base = texpage & 0x1F;
 }
 
 void GPU::GP0TextureWindowSetting() {

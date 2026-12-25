@@ -134,6 +134,12 @@ public:
 
         bool textured_rectangle_x_flip;
         bool textured_rectangle_y_flip;
+        bool texture_disable;
+        bool drawing_to_display_area_allowed;
+        bool dithering;
+        uint8_t semi_transparency_mode;
+        uint8_t texpage_colors;
+        uint8_t texpage_base;
 
         uint8_t texture_window_mask_x;
         uint8_t texture_window_mask_y;
@@ -154,6 +160,12 @@ public:
 
             textured_rectangle_x_flip = false;
             textured_rectangle_y_flip = false;
+            texture_disable = false;
+            drawing_to_display_area_allowed = true;
+            dithering = false;
+            semi_transparency_mode = 0;
+            texpage_colors = 0;
+            texpage_base = 0;
 
             texture_window_mask_x = 0;
             texture_window_mask_y = 0;
@@ -289,6 +301,8 @@ private:
     void GP0CopyRectangleVRAMToCPU();
     // 0xE1
     void GP0DrawModeSetting();
+    // Sets subset of draw mode settings from texpage attribute in textured polygon
+    void set_draw_mode_texpage_settings(uint16_t texpage);
     // 0xE2
     void GP0TextureWindowSetting();
     // 0xE3

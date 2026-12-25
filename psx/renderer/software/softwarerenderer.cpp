@@ -10,6 +10,16 @@
 #include "util/log.h"
 #include "gl.h"
 
+/*
+ * Not implemented:
+ * - textured_rectangle_x/y_flip
+ * - drawing_to_display_area_allowed
+ * - texture_disable
+ *
+ * TODOs:
+ * - include last x for rectangles and lines
+ */
+
 using namespace util;
 
 namespace {
@@ -204,43 +214,6 @@ void SoftwareRenderer::reset() {
     vram.reset();
 }
 
-void SoftwareRenderer::set_draw_mode_settings(uint32_t draw_mode_settings) {
-    // GP0(0xE1): Draw mode settings/texpage
-    // 31-24 Command (0xE1)
-    // 23-14 Unused, should be zero
-    // 13    Textured rectangle Y-flip
-    // 12    Textured rectangle X-flip
-    // 11    Texture disable (0 = normal, 1 = disable if disabling enabled via GP1(0x09))
-    // 10    Drawing to display area (0 = prohibited, 1 = allowed)
-    //  9    Dither 24 bit to 15 bit (0 = off/strip LSBs, 1 = dithering enabled)
-    //  8- 7 Texture page colors (0 = 4 bit, 1 = 8 bit, 2 = 15bit, 3 = 15bit)
-    //  6- 5 Semi-transparency (0 = b/2 + f/2, 1 = b + f, 2 = b - f, 3 = b + f/4)
-    //  4    Texture page Y base (in 256-line steps)
-    //  3- 0 Texture page X base (in 64-halfword steps)
-    textured_rectangle_y_flip = (draw_mode_settings >> 13) & 0x1; // TODO: Respect
-    textured_rectangle_x_flip = (draw_mode_settings >> 12) & 0x1; // TODO: Respect
-    drawing_to_display_area_allowed = (draw_mode_settings >> 10) & 0x1; // TODO: Respect
-    dithering = (draw_mode_settings >> 9) & 0x1;
-
-    // The remaining settings are shared with the texpage attribute
-    set_draw_mode_texpage_settings(draw_mode_settings);
-}
-
-void SoftwareRenderer::set_draw_mode_texpage_settings(uint16_t texpage) {
-    // The texpage attribute in a texture polygon is a subset of GP0(0xE1):
-    // 15-12 Unused, should be zero
-    // 11    Texture disable, cf. GP0(0xE1)
-    // 10- 9 Unused
-    //  8- 7 Texture page colors, cf. GP0(0xE1)
-    //  6- 5 Semi-transparency, cf. GP0(0xE1)
-    //  4    Texture page Y base, cf. GP0(0xE1)
-    //  3- 0 Texture page X base, cf. GP0(0xE1)
-    texture_disable = (texpage >> 11) & 0x1; // TODO: Respect
-    texpage_colors = (texpage >> 7) & 0x3;
-    semi_transparency_mode = (texpage >> 5) & 0x3;
-    texpage_base = texpage & 0x1F;
-}
-
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
     uint32_t x = v & 0x0000'FFFF;
     uint32_t y = (v >> 16) & 0x0000'FFFF;
@@ -274,7 +247,13 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, dithering, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+    dispatch_pixel_drawing_configuration(semi_transparency,
+                                         drawing_config->semi_transparency_mode,
+                                         false, // No texture, so no raw texture
+                                         drawing_config->dithering,
+                                         drawing_config->check_mask,
+                                         drawing_config->set_mask,
+                                         [&]<PixelDrawingConfiguration config>() -> void {
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(a, b, c));
     });
 }
@@ -308,9 +287,15 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, *drawing_config,
+    create_and_apply_texture(vram, palette, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, dithering, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        dispatch_pixel_drawing_configuration(semi_transparency,
+                                             drawing_config->semi_transparency_mode,
+                                             raw_texture,
+                                             drawing_config->dithering,
+                                             drawing_config->check_mask,
+                                             drawing_config->set_mask,
+[&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
         });
     });
@@ -324,7 +309,6 @@ void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
 void SoftwareRenderer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                         uint32_t c1, uint32_t c2,
                                         bool semi_transparency) {
-    dithering = true; // Lines are always dithered
     draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
 }
 
@@ -352,8 +336,13 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
         r, g, b
     };
 
-    // Rectangles are never dithered!
-    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, false, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+    dispatch_pixel_drawing_configuration(semi_transparency,
+                                         drawing_config->semi_transparency_mode,
+                                         false, // No texture, so no raw texture
+                                         false, // Rectangles are never dithered!
+                                         drawing_config->check_mask,
+                                         drawing_config->set_mask,
+                                         [&]<PixelDrawingConfiguration config>() -> void {
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(p1, p2, p3));
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(p2, p3, p4));
     });
@@ -390,9 +379,15 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, *drawing_config,
+    create_and_apply_texture(vram, palette, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, false, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        dispatch_pixel_drawing_configuration(semi_transparency,
+                                             drawing_config->semi_transparency_mode,
+                                             raw_texture,
+                                             false, // Rectangles are never dithered!
+                                             drawing_config->check_mask,
+                                             drawing_config->set_mask,
+                                             [&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4));
         });
@@ -551,15 +546,15 @@ uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color2
 }
 
 template<typename Function>
-void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, const GPU::DrawingConfiguration& drawing_config, Function&& f) {
-    if (texpage_colors == 0) {
-        f(Texture<0>(vram, palette, texpage_base, drawing_config));
-    } else if (texpage_colors == 1) {
-        f(Texture<1>(vram, palette, texpage_base, drawing_config));
-    } else if (texpage_colors == 2) {
-        f(Texture<2>(vram, palette, texpage_base, drawing_config));
+void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config, Function&& f) {
+    if (drawing_config.texpage_colors == 0) {
+        f(Texture<0>(vram, palette, drawing_config));
+    } else if (drawing_config.texpage_colors == 1) {
+        f(Texture<1>(vram, palette, drawing_config));
+    } else if (drawing_config.texpage_colors == 2) {
+        f(Texture<2>(vram, palette, drawing_config));
     } else {
-        f(Texture<3>(vram, palette, texpage_base, drawing_config));
+        f(Texture<3>(vram, palette, drawing_config));
     }
 }
 
