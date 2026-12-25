@@ -99,6 +99,7 @@ public:
         uint16_t display_area_top_left_y; // scanline number in VRAM
         uint32_t display_area_width;
         uint32_t display_area_height;
+        bool display_area_24_bit_color_depth;
 
         uint16_t horizontal_display_range_x1; // on screen
         uint16_t horizontal_display_range_x2; // on screen
@@ -110,6 +111,7 @@ public:
             display_area_top_left_y = 0;
             display_area_width = 0;
             display_area_height = 0;
+            display_area_24_bit_color_depth = false;
 
             horizontal_display_range_x1 = 0x200;
             horizontal_display_range_x2 = 0x200 + 256 * 10;

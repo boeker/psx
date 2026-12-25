@@ -100,9 +100,6 @@ public:
     // GP0(0xE6)
     void set_mask_bit_settings(uint32_t mask_bit_settings);
 
-    // GP1(0x08) (one bit of it)
-    void set_display_area_color_depth(bool enable_24_bit);
-
     /*
      * VRAM manipulation
      */

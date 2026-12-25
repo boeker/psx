@@ -607,10 +607,8 @@ void GPU::update_display_area() {
 }
 
 void GPU::update_display_area_color_depth() {
-    bool enable_24_bit = Bit::getBit(gpuStatusRegister, GPUSTAT_DISPLAY_AREA_COLOR_DEPTH);
-
-    LOGL_GPU(LogLevel::DEBUG, "Updating display area color depth: 24 bit color = {:s}", enable_24_bit);
-    renderer->set_display_area_color_depth(enable_24_bit);
+    display_config.display_area_24_bit_color_depth = Bit::getBit(gpuStatusRegister, GPUSTAT_DISPLAY_AREA_COLOR_DEPTH);
+    LOGL_GPU(LogLevel::DEBUG, "Updating display area color depth: 24 bit color = {:s}", display_config.display_area_24_bit_color_depth);
 }
 
 const GPU::Command GPU::gp0_command_table[] = {

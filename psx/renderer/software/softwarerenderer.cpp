@@ -106,7 +106,7 @@ void SoftwareRenderer::initialize() {
 void SoftwareRenderer::swapBuffers() {
     // upload vram to texture
     glBindTexture(GL_TEXTURE_2D, screenTexture);
-    if (display_area_24_bit) {
+    if (display_config->display_area_24_bit_color_depth) {
     //if (true) {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram.get());
     } else {
@@ -203,8 +203,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 void SoftwareRenderer::reset() {
     vram.reset();
 
-    display_area_24_bit = false;
-
     texture_window_settings = 0;
     check_mask = false;
     set_mask = false;
@@ -272,10 +270,6 @@ void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
 
     check_mask = (mask_bit_settings >> 1) & 1;
     set_mask = (mask_bit_settings >> 0) & 1;
-}
-
-void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {
-    display_area_24_bit = enable_24_bit;
 }
 
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
