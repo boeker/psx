@@ -1095,15 +1095,19 @@ void GPU::GP0SetDrawingOffset() {
 
 void GPU::GP0MaskBitSetting() {
     // 0xE6
-    uint8_t setMaskWhileDrawing = gp0[0] & 1;
-    uint8_t checkMaskBeforeDraw = (gp0[0] >> 1) & 1;
+    // 23- 2 Unused, should be zero
+    //     1 Check mask before drawing (0 = always draw, 1 = draw if bit 15 is zero)
+    //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
+    // That is, bit 15 acts as a write protection. Works even for VRAM transfers
+    // with the exception of the fill-VRAM command.
 
-    LOGL_GPU(LogLevel::INFO, "GP0 - MaskBitSetting({:01b}, {:01b})", setMaskWhileDrawing, checkMaskBeforeDraw);
+    drawing_config.set_mask = gp0[0] & 1;
+    drawing_config.check_mask = (gp0[0] >> 1) & 1;
 
-    setGPUStatusRegisterBit(GPUSTAT_SET_MASK, setMaskWhileDrawing);
-    setGPUStatusRegisterBit(GPUSTAT_DRAW_PIXELS, checkMaskBeforeDraw);
+    LOGL_GPU(LogLevel::INFO, "GP0 - MaskBitSetting({:01b}, {:01b})", drawing_config.set_mask, drawing_config.check_mask);
 
-    renderer->set_mask_bit_settings(gp0[0]);
+    setGPUStatusRegisterBit(GPUSTAT_SET_MASK, drawing_config.set_mask);
+    setGPUStatusRegisterBit(GPUSTAT_DRAW_PIXELS, drawing_config.check_mask);
 }
 
 void GPU::GP1ResetGPU() {

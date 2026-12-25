@@ -204,8 +204,6 @@ void SoftwareRenderer::reset() {
     vram.reset();
 
     texture_window_settings = 0;
-    check_mask = false;
-    set_mask = false;
 }
 
 void SoftwareRenderer::set_draw_mode_settings(uint32_t draw_mode_settings) {
@@ -260,18 +258,6 @@ void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_setti
     this->texture_window_settings = texture_window_settings;
 }
 
-void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
-    // GP0(0xE6): Mask bit setting
-    // 23- 2 Unused, should be zero
-    //     1 Check mask before drawing (0 = always draw, 1 = draw if bit 15 is zero)
-    //     0 Set mask while drawing (0 = texture bit 15, i.e., semi-transparency bit, 1 = force bit 15 to one)
-    // That is, bit 15 acts as a write protection. Works even for VRAM transfers
-    // with the exception of the fill-VRAM command.
-
-    check_mask = (mask_bit_settings >> 1) & 1;
-    set_mask = (mask_bit_settings >> 0) & 1;
-}
-
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
     uint32_t x = v & 0x0000'FFFF;
     uint32_t y = (v >> 16) & 0x0000'FFFF;
@@ -305,7 +291,7 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, dithering, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, dithering, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(a, b, c));
     });
 }
@@ -341,7 +327,7 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
 
     create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, dithering, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, dithering, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
         });
     });
@@ -384,7 +370,7 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
     };
 
     // Rectangles are never dithered!
-    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, false, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+    dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, false, false, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(p1, p2, p3));
         draw_triangle<config, ShadedTriangle>(ShadedTriangle(p2, p3, p4));
     });
@@ -423,7 +409,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
 
     create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
-        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, false, check_mask, set_mask, [&]<PixelDrawingConfiguration config>() -> void {
+        dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, false, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4));
         });

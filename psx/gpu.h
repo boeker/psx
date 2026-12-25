@@ -129,6 +129,9 @@ public:
         int32_t drawing_offset_x;
         int32_t drawing_offset_y;
 
+        bool set_mask;
+        bool check_mask;
+
         bool textured_rectangle_x_flip;
         bool textured_rectangle_y_flip;
 
@@ -145,6 +148,9 @@ public:
 
             drawing_offset_x = 0;
             drawing_offset_y = 0;
+
+            set_mask = false;
+            check_mask = false;
 
             textured_rectangle_x_flip = false;
             textured_rectangle_y_flip = false;

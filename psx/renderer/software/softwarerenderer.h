@@ -70,9 +70,6 @@ private:
 
     uint32_t texture_window_settings;
 
-    bool check_mask;
-    bool set_mask;
-
     const GPU::DisplayConfiguration* display_config;
     const GPU::DrawingConfiguration* drawing_config;
 
@@ -97,21 +94,19 @@ public:
     void set_draw_mode_texpage_settings(uint16_t texpage);
     // GP0(0xE2)
     void set_texture_window_settings(uint32_t texture_window_settings);
-    // GP0(0xE6)
-    void set_mask_bit_settings(uint32_t mask_bit_settings);
 
     /*
      * VRAM manipulation
      */
     void vram_write(uint32_t x, uint32_t y, uint16_t value) {
-        if (check_mask) {
-            if (set_mask) {
+        if (drawing_config->check_mask) {
+            if (drawing_config->set_mask) {
                 vram.write<true, true>(x, y, value);
             } else {
                 vram.write<true, false>(x, y, value);
             }
         } else {
-            if (set_mask) {
+            if (drawing_config->set_mask) {
                 vram.write<false, true>(x, y, value);
             } else {
                 vram.write<false, false>(x, y, value);
