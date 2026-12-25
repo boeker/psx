@@ -126,7 +126,7 @@ void SoftwareRenderer::swapBuffers() {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, screenFramebuffer);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     //glBlitFramebuffer(0, 0, 1024, 512,
-    glBlitFramebuffer(display_area_top_left_x, display_area_top_left_y, display_area_top_left_x + display_area_width, display_area_top_left_y + display_area_height,
+    glBlitFramebuffer(display_config->display_area_top_left_x, display_config->display_area_top_left_y, display_config->display_area_top_left_x + display_config->display_area_width, display_config->display_area_top_left_y + display_config->display_area_height,
                       //viewportX, viewportY, viewportX + viewportWidth, viewportY + viewportHeight,
                       viewportX, viewportY + viewportHeight, viewportX + viewportWidth, viewportY, // flip texture along y-axis
                       GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -203,10 +203,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 void SoftwareRenderer::reset() {
     vram.reset();
 
-    display_area_top_left_x = 0;
-    display_area_top_left_y = 0;
-    display_area_width = 640;
-    display_area_height = 480;
     display_area_24_bit = false;
 
     texture_window_settings = 0;
@@ -276,13 +272,6 @@ void SoftwareRenderer::set_mask_bit_settings(uint32_t mask_bit_settings) {
 
     check_mask = (mask_bit_settings >> 1) & 1;
     set_mask = (mask_bit_settings >> 0) & 1;
-}
-
-void SoftwareRenderer::set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
-    display_area_top_left_x = x;
-    display_area_top_left_y = y;
-    display_area_width = width;
-    display_area_height = height;
 }
 
 void SoftwareRenderer::set_display_area_color_depth(bool enable_24_bit) {

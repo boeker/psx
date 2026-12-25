@@ -95,16 +95,22 @@ class SoftwareRenderer;
 class GPU {
 public:
     struct DisplayConfiguration {
-        uint16_t start_of_display_area_x; // half-word address in VRAM
-        uint16_t start_of_display_area_y; // scanline number in VRAM
+        uint16_t display_area_top_left_x; // half-word address in VRAM
+        uint16_t display_area_top_left_y; // scanline number in VRAM
+        uint32_t display_area_width;
+        uint32_t display_area_height;
+
         uint16_t horizontal_display_range_x1; // on screen
         uint16_t horizontal_display_range_x2; // on screen
         uint16_t vertical_display_range_y1; // on screen
         uint16_t vertical_display_range_y2; // on screen
 
         void reset() {
-            start_of_display_area_x = 0;
-            start_of_display_area_y = 0;
+            display_area_top_left_x = 0;
+            display_area_top_left_y = 0;
+            display_area_width = 0;
+            display_area_height = 0;
+
             horizontal_display_range_x1 = 0x200;
             horizontal_display_range_x2 = 0x200 + 256 * 10;
             vertical_display_range_y1 = 0x010;

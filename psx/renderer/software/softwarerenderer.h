@@ -56,13 +56,6 @@ private:
      */
     VRAM vram;
 
-    int32_t drawing_offset_x;
-    int32_t drawing_offset_y;
-
-    uint32_t display_area_top_left_x;
-    uint32_t display_area_top_left_y;
-    uint32_t display_area_width;
-    uint32_t display_area_height;
     bool display_area_24_bit;
 
     // Draw mode settings
@@ -107,8 +100,6 @@ public:
     // GP0(0xE6)
     void set_mask_bit_settings(uint32_t mask_bit_settings);
 
-    // GP1(0x05), GP1(0x06), and GP1(0x07)
-    void set_display_area(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
     // GP1(0x08) (one bit of it)
     void set_display_area_color_depth(bool enable_24_bit);
 

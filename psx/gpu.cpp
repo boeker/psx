@@ -596,15 +596,14 @@ uint32_t GPU::get_cycles_per_pixel() {
 void GPU::update_display_area() {
     uint32_t cycles_per_pixel = get_cycles_per_pixel();
     // Horizontal resolution is rounded to multiple of four pixels
-    uint32_t width = ((display_config.horizontal_display_range_x2 - display_config.horizontal_display_range_x1) / cycles_per_pixel + 2) & ~0x3;
+    display_config.display_area_width = ((display_config.horizontal_display_range_x2 - display_config.horizontal_display_range_x1) / cycles_per_pixel + 2) & ~0x3;
     // Vertical resolution is not rounded
-    uint32_t height = display_config.vertical_display_range_y2 - display_config.vertical_display_range_y1;
+    display_config.display_area_height = display_config.vertical_display_range_y2 - display_config.vertical_display_range_y1;
     if (get_vertical_resolution() == 480) {
-        height *= 2;
+        display_config.display_area_height *= 2;
     }
 
-    LOGL_GPU(LogLevel::DEBUG, "Updating display area to ({:d}, {:d}) of size {:d}x{:d}", display_config.start_of_display_area_x, display_config.start_of_display_area_y, width, height);
-    renderer->set_display_area(display_config.start_of_display_area_x, display_config.start_of_display_area_y, width, height);
+    LOGL_GPU(LogLevel::DEBUG, "Updating display area to ({:d}, {:d}) of size {:d}x{:d}", display_config.display_area_top_left_x, display_config.display_area_top_left_y, display_config.display_area_width, display_config.display_area_height);
 }
 
 void GPU::update_display_area_color_depth() {
@@ -1194,10 +1193,10 @@ void GPU::GP1StartOfDisplayArea() {
     // 0x05
     uint32_t parameter = gp1 & 0x00FFFFFF;
 
-    display_config.start_of_display_area_x = parameter & 0x000003FF;
-    display_config.start_of_display_area_y = (parameter >> 10) & 0x000001FF;
+    display_config.display_area_top_left_x = parameter & 0x000003FF;
+    display_config.display_area_top_left_y = (parameter >> 10) & 0x000001FF;
 
-    LOGL_GPU(LogLevel::DEBUG, "GP1 - StartOfDisplayArena({:d}, {:d})", display_config.start_of_display_area_x, display_config.start_of_display_area_y);
+    LOGL_GPU(LogLevel::DEBUG, "GP1 - StartOfDisplayArena({:d}, {:d})", display_config.display_area_top_left_x, display_config.display_area_top_left_y);
 
     update_display_area();
 }
