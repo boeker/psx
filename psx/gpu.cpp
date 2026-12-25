@@ -1048,14 +1048,22 @@ void GPU::GP0DrawModeSetting() {
 
 void GPU::GP0TextureWindowSetting() {
     // 0xE2
-    drawing_config.texture_window_mask_x = gp0[0] & 0x1F;
-    drawing_config.texture_window_mask_y = (gp0[0] >> 5) & 0x1F;
-    drawing_config.texture_window_offset_x = (gp0[0] >> 10) & 0x1F;
-    drawing_config.texture_window_offset_y = (gp0[0] >> 15) & 0x1F;
+    // 23-20 Unused, should be zero
+    // 19-15 Texture window offset Y (in 8-pixel steps)
+    // 14-10 Texture window offset X (in 8-pixel steps)
+    //  9- 5 Texture window mask Y (in 8-pixel steps)
+    //  4- 0 Texture window mask X (in 8-pixel steps)
+    // Mask specifies which bits to replace, offset contains new values for these bits:
+    // texture_coordinate = (texture_coordinate & ~(mask*8)) | ((offset & mask)*8)
+    // This allows one to "repeat" a small part of the texture (texture window)
+    // all over the texture page without it actually being there.
+
+    drawing_config.texture_window_mask_x = (gp0[0] & 0x1F) << 3;
+    drawing_config.texture_window_mask_y = ((gp0[0] >> 5) & 0x1F) << 3;
+    drawing_config.texture_window_offset_x = ((gp0[0] >> 10) & 0x1F) << 3;
+    drawing_config.texture_window_offset_y = ((gp0[0] >> 15) & 0x1F) << 3;
 
     LOGL_GPU(LogLevel::INFO, "GP0 - TextureWindowSetting({:d}, {:d}, {:d}, {:d})", drawing_config.texture_window_mask_x, drawing_config.texture_window_mask_y, drawing_config.texture_window_offset_x, drawing_config.texture_window_offset_y);
-
-    renderer->set_texture_window_settings(gp0[0]);
 }
 
 void GPU::GP0SetDrawingAreaTopLeft() {

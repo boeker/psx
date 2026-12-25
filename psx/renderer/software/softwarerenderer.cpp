@@ -202,8 +202,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 
 void SoftwareRenderer::reset() {
     vram.reset();
-
-    texture_window_settings = 0;
 }
 
 void SoftwareRenderer::set_draw_mode_settings(uint32_t draw_mode_settings) {
@@ -241,21 +239,6 @@ void SoftwareRenderer::set_draw_mode_texpage_settings(uint16_t texpage) {
     texpage_colors = (texpage >> 7) & 0x3;
     semi_transparency_mode = (texpage >> 5) & 0x3;
     texpage_base = texpage & 0x1F;
-}
-
-void SoftwareRenderer::set_texture_window_settings(uint32_t texture_window_settings) {
-    // GP0(0xE2): Texture window setting
-    // 23-20 Unused, should be zero
-    // 19-15 Texture window offset Y (in 8-pixel steps)
-    // 14-10 Texture window offset X (in 8-pixel steps)
-    //  9- 5 Texture window mask Y (in 8-pixel steps)
-    //  4- 0 Texture window mask X (in 8-pixel steps)
-    // Mask specifies which bits to replace, offset contains new values for these bits:
-    // texture_coordinate = (texture_coordinate & ~(mask*8)) | ((offset & mask)*8)
-    // This allows one to "repeat" a small part of the texture (texture window)
-    // all over the texture page without it actually being there.
-
-    this->texture_window_settings = texture_window_settings;
 }
 
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
@@ -325,7 +308,7 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
+    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, dithering, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
@@ -407,7 +390,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, texture_window_settings,
+    create_and_apply_texture(vram, palette, texpage_base, texpage_colors, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency, semi_transparency_mode, raw_texture, false, drawing_config->check_mask, drawing_config->set_mask, [&]<PixelDrawingConfiguration config>() -> void {
             draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
@@ -568,15 +551,15 @@ uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color2
 }
 
 template<typename Function>
-void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, uint32_t texture_window_settings, Function&& f) {
+void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, const GPU::DrawingConfiguration& drawing_config, Function&& f) {
     if (texpage_colors == 0) {
-        f(Texture<0>(vram, palette, texpage_base, texture_window_settings));
+        f(Texture<0>(vram, palette, texpage_base, drawing_config));
     } else if (texpage_colors == 1) {
-        f(Texture<1>(vram, palette, texpage_base, texture_window_settings));
+        f(Texture<1>(vram, palette, texpage_base, drawing_config));
     } else if (texpage_colors == 2) {
-        f(Texture<2>(vram, palette, texpage_base, texture_window_settings));
+        f(Texture<2>(vram, palette, texpage_base, drawing_config));
     } else {
-        f(Texture<3>(vram, palette, texpage_base, texture_window_settings));
+        f(Texture<3>(vram, palette, texpage_base, drawing_config));
     }
 }
 

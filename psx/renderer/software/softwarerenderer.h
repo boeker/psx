@@ -68,8 +68,6 @@ private:
     uint8_t texpage_colors;
     uint8_t texpage_base;
 
-    uint32_t texture_window_settings;
-
     const GPU::DisplayConfiguration* display_config;
     const GPU::DrawingConfiguration* drawing_config;
 
@@ -92,8 +90,6 @@ public:
     void set_draw_mode_settings(uint32_t draw_mode_settings);
     // Sets subset of draw mode settings from texpage attribute in textured polygon
     void set_draw_mode_texpage_settings(uint16_t texpage);
-    // GP0(0xE2)
-    void set_texture_window_settings(uint32_t texture_window_settings);
 
     /*
      * VRAM manipulation
@@ -165,7 +161,7 @@ private:
         uint8_t texture_window_offset_x;
         uint8_t texture_window_offset_y;
 
-        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base, uint32_t texture_window_settings)
+        Texture(const VRAM &vram, uint16_t palette, uint16_t texpage_base, const GPU::DrawingConfiguration& drawing_config)
                 : vram(vram) {
             // Palette specifies position of texture color palette/color lookup table in VRAM
             // 15    Unused, should be zero
@@ -181,10 +177,10 @@ private:
             base_x = (texpage_base & 0xF) * 64;
             base_y = ((texpage_base >> 4) & 1) * 256;
 
-            texture_window_mask_x = (texture_window_settings & 0x1F) << 3;
-            texture_window_mask_y = ((texture_window_settings >> 5) & 0x1F) << 3;
-            texture_window_offset_x = ((texture_window_settings >> 10) & 0x1F) << 3;
-            texture_window_offset_y = ((texture_window_settings >> 15) & 0x1F) << 3;
+            texture_window_mask_x = drawing_config.texture_window_mask_x;
+            texture_window_mask_y = drawing_config.texture_window_mask_y;
+            texture_window_offset_x = drawing_config.texture_window_offset_x;
+            texture_window_offset_y = drawing_config.texture_window_offset_y;
         }
 
         uint16_t get_texel(int32_t tx, int32_t ty) const {
@@ -291,7 +287,7 @@ private:
 
     // Helpers to resolve function parameters to template parameters
     template<typename Function>
-    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, uint32_t texture_window_settings, Function&& f);
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, uint8_t texpage_base, uint8_t texpage_colors, const GPU::DrawingConfiguration& drawing_config, Function&& f);
     template<typename Function>
     static void dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function);
 
