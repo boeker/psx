@@ -324,15 +324,15 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
         r, g, b
     };
     ColoredPoint p2 = {
-        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y,
+        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y,
         r, g, b
     };
     ColoredPoint p3 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height,
         r, g, b
     };
     ColoredPoint p4 = {
-        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y + height,
         r, g, b
     };
 
@@ -364,17 +364,17 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p2 = {
-        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y,
+        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y,
         tx + width, ty,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p3 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height,
         tx, ty + height,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
     ColoredTexturedPoint p4 = {
-        x + drawing_config->drawing_offset_x + width + 1, y + drawing_config->drawing_offset_y + height + 1,
+        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y + height,
         tx + width, ty + height,
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
@@ -400,7 +400,7 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
     auto b = t.b;
     auto c = t.c;
     int32_t total_area = twice_signed_triangle_area(a.x, a.y, b.x, b.y, c.x, c.y);
-    if (std::abs(total_area) <= 1) {
+    if (std::abs(total_area) <= 0) {
         return;
     }
 
