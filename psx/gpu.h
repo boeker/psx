@@ -262,6 +262,29 @@ public:
     uint32_t sendGP0Data();
 
 private:
+    /*
+     * VRAM manipulation
+     */
+    void vram_write(uint32_t x, uint32_t y, uint16_t value) {
+        if (drawing_config.check_mask) {
+            if (drawing_config.set_mask) {
+                vram.write<true, true>(x, y, value);
+            } else {
+                vram.write<true, false>(x, y, value);
+            }
+        } else {
+            if (drawing_config.set_mask) {
+                vram.write<false, true>(x, y, value);
+            } else {
+                vram.write<false, false>(x, y, value);
+            }
+        }
+    }
+
+    uint16_t vram_read (uint32_t x, uint32_t y) {
+        return vram.read(x, y);
+    }
+
     std::string getGPUStatusRegisterExplanation() const;
     std::string getGPUStatusRegisterExplanation2() const;
     void setGPUStatusRegisterBit(uint32_t bit, uint32_t value);

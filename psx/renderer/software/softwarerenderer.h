@@ -77,32 +77,10 @@ public:
     }
 
     /*
-     * VRAM manipulation
-     */
-    void vram_write(uint32_t x, uint32_t y, uint16_t value) {
-        if (drawing_config->check_mask) {
-            if (drawing_config->set_mask) {
-                vram->write<true, true>(x, y, value);
-            } else {
-                vram->write<true, false>(x, y, value);
-            }
-        } else {
-            if (drawing_config->set_mask) {
-                vram->write<false, true>(x, y, value);
-            } else {
-                vram->write<false, false>(x, y, value);
-            }
-        }
-    }
-
-    uint16_t vram_read (uint32_t x, uint32_t y) {
-        return vram->read(x, y);
-    }
-    void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
-
-    /*
      * Drawing
      */
+    void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
+
     void draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                        bool semi_transparency);
     void draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
