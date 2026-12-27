@@ -118,9 +118,9 @@ void SoftwareRenderer::swapBuffers() {
     glBindTexture(GL_TEXTURE_2D, screenTexture);
     if (display_config->display_area_24_bit_color_depth) {
     //if (true) {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram.get());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram->get());
     } else {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram.get());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram->get());
     }
 
     // compute viewport coordinates from window size
@@ -147,7 +147,7 @@ void SoftwareRenderer::swapBuffers() {
 
     if (vramViewer && vramViewer->isVisible()) {
         glBindTexture(GL_TEXTURE_2D, vramTexture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram.get());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram->get());
         glCheckError();
 
         computeVRAMViewport();
@@ -211,7 +211,6 @@ void SoftwareRenderer::computeVRAMViewport() {
 
 
 void SoftwareRenderer::reset() {
-    vram.reset();
 }
 
 void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
@@ -221,7 +220,7 @@ void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, ui
 
     for (uint32_t i = x; i < x + width; ++i) {
         for (uint32_t j = y; j < y + height; ++j) {
-            vram.write<false, false>(i, j, col); // Fill command ignores mask!
+            vram->write<false, false>(i, j, col); // Fill command ignores mask!
         }
     }
 }
@@ -287,7 +286,7 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, *drawing_config,
+    create_and_apply_texture(*vram, palette, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
                                              drawing_config->semi_transparency_mode,
@@ -379,7 +378,7 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
-    create_and_apply_texture(vram, palette, *drawing_config,
+    create_and_apply_texture(*vram, palette, *drawing_config,
                              [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
                                              drawing_config->semi_transparency_mode,
@@ -453,10 +452,10 @@ void SoftwareRenderer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8
 
     // Always perform semi-transparency (if enabled)
     if constexpr (config.semi_transparency) {
-        color = apply_semi_transparency<config.semi_transparency_mode>(color, vram.read(x, y));
+        color = apply_semi_transparency<config.semi_transparency_mode>(color, vram->read(x, y));
     }
 
-    vram.write<config.check_mask, config.set_mask>(x, y, color);
+    vram->write<config.check_mask, config.set_mask>(x, y, color);
 }
 
 template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
@@ -472,11 +471,11 @@ void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureTy
         if constexpr (config.semi_transparency) {
             // Apply semi-transparency only if texel is semi-transparent
             if (semi_transparent) {
-                texel = apply_semi_transparency<config.semi_transparency_mode>(texel, vram.read(x, y));
+                texel = apply_semi_transparency<config.semi_transparency_mode>(texel, vram->read(x, y));
             }
         }
 
-        vram.write<config.check_mask, config.set_mask>(x, y, texel | (semi_transparent ? 0x8000 : 0x0000));
+        vram->write<config.check_mask, config.set_mask>(x, y, texel | (semi_transparent ? 0x8000 : 0x0000));
     }
 }
 

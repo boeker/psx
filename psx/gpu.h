@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "vram.h"
+
 namespace PSX {
 
 // Even/odd lines in interlace mode (0 = even or vblank, 1 = odd)
@@ -178,6 +180,7 @@ private:
     Bus *bus;
     SoftwareRenderer *renderer;
 
+    VRAM vram;
     DisplayConfiguration display_config;
     DrawingConfiguration drawing_config;
 

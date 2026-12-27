@@ -6,8 +6,8 @@
 #include <vector>
 
 #include "gpu.h"
-#include "renderer/renderer.h"
 #include "vram.h"
+#include "renderer/renderer.h"
 
 namespace PSX {
 
@@ -54,8 +54,7 @@ private:
     /*
      * GPU <-> Renderer (Emulation)
      */
-    VRAM vram;
-
+    VRAM* vram;
     const GPU::DisplayConfiguration* display_config;
     const GPU::DrawingConfiguration* drawing_config;
 
@@ -73,27 +72,31 @@ public:
         drawing_config = config;
     }
 
+    void install_vram(VRAM* vram) {
+        this->vram = vram;
+    }
+
     /*
      * VRAM manipulation
      */
     void vram_write(uint32_t x, uint32_t y, uint16_t value) {
         if (drawing_config->check_mask) {
             if (drawing_config->set_mask) {
-                vram.write<true, true>(x, y, value);
+                vram->write<true, true>(x, y, value);
             } else {
-                vram.write<true, false>(x, y, value);
+                vram->write<true, false>(x, y, value);
             }
         } else {
             if (drawing_config->set_mask) {
-                vram.write<false, true>(x, y, value);
+                vram->write<false, true>(x, y, value);
             } else {
-                vram.write<false, false>(x, y, value);
+                vram->write<false, false>(x, y, value);
             }
         }
     }
 
     uint16_t vram_read (uint32_t x, uint32_t y) {
-        return vram.read(x, y);
+        return vram->read(x, y);
     }
     void fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height);
 

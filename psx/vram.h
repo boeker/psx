@@ -1,5 +1,5 @@
-#ifndef PSX_RENDERER_SOFTWARERENDERER_VRAM_H
-#define PSX_RENDERER_SOFTWARERENDERER_VRAM_H
+#ifndef PSX_VRAM_H
+#define PSX_VRAM_H
 
 #include <cstdint>
 #include <cstring>

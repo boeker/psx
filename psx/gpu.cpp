@@ -102,6 +102,8 @@ GPU::~GPU() {
 }
 
 void GPU::reset() {
+    vram.reset();
+
     state = State::IDLE;
     remainingGPUCycles = 0;
     currentScanline = 0;
@@ -132,6 +134,7 @@ void GPU::setRenderer(SoftwareRenderer *renderer) {
     assert(renderer);
 
     this->renderer = renderer;
+    this->renderer->install_vram(&vram);
     this->renderer->install_display_config(&display_config);
     this->renderer->install_drawing_config(&drawing_config);
 }
