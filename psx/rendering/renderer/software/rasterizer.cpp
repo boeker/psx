@@ -362,7 +362,7 @@ uint16_t Rasterizer::apply_semi_transparency(uint16_t front, uint16_t back) {
     return (r << 0) | (g << 5) | (b << 10);
 }
 
-Rasterizer::Color24 Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
+Color24 Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
     uint8_t texel_r = (texel >> 0) & 0x1F;
     uint8_t texel_g = (texel >> 5) & 0x1F;
     uint8_t texel_b = (texel >> 10) & 0x1F;
