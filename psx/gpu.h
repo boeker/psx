@@ -7,6 +7,7 @@
 
 #include "rendering/presenter.h"
 #include "rendering/rasterizer.h"
+#include "util/queue.h"
 #include "gpu_config.h"
 #include "vram.h"
 
@@ -74,25 +75,6 @@ namespace PSX {
 #define GPUSTAT_TEXTURE_PAGE_X_BASE1 1
 #define GPUSTAT_TEXTURE_PAGE_X_BASE0 0
 
-class CommandQueue {
-private:
-    uint32_t queue[16];
-    uint8_t in;
-    uint8_t out;
-    uint8_t elements;
-
-    friend std::ostream& operator<<(std::ostream &os, const CommandQueue &queue);
-
-public:
-    CommandQueue();
-    void clear();
-    void push(uint32_t command);
-    uint32_t pop();
-    uint32_t front();
-    bool isEmpty();
-    bool isFull();
-};
-
 class Bus;
 
 class GPU {
@@ -124,7 +106,7 @@ private:
     // 1F801810
     // Write GP0     Send GP0 Commands/Packets (Rendering and VRAM Access)
     // Read  GPUREAD Receive responses to GP0(C0h) and GP1(10h) commands
-    CommandQueue queue;
+    util::RingBuffer<uint32_t, 16> queue;
     std::vector<uint32_t> gp0; // GP0 command word and parameters taken from queue
     uint8_t gp0_command; // Current GP0 command, extracted from gp0[0]
     uint8_t gp0_needed_params; // Number of required parameters for current command (incl. command)

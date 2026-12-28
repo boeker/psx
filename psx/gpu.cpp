@@ -15,76 +15,6 @@ using namespace util;
 
 namespace PSX {
 
-std::ostream& operator<<(std::ostream &os, const CommandQueue &queue) {
-    CommandQueue copy = queue;
-
-    if (!copy.isEmpty()) {
-        os << std::format("0x{:08X}", copy.pop());
-    }
-
-    while (!copy.isEmpty()) {
-        os << std::format(", 0x{:08X}", copy.pop());
-    }
-
-    return os;
-}
-
-CommandQueue::CommandQueue() {
-    clear();
-}
-
-void CommandQueue::clear() {
-    for (int i = 0; i < 16; ++i) {
-        queue[i] = 0;
-    }
-
-    in = 0;
-    out = 0;
-    elements = 0;
-}
-
-void CommandQueue::push(uint32_t command) {
-    if (elements < 16) {
-        queue[in] = command;
-
-        in = (in + 1) % 16;
-        ++elements;
-    }
-}
-
-uint32_t CommandQueue::pop() {
-    if (elements > 0) {
-        uint32_t value = queue[out];
-
-        out = (out + 1) % 16;
-        --elements;
-        return value;
-    }
-
-    throw std::runtime_error("Queue is empty");
-
-    return 0;
-}
-
-uint32_t CommandQueue::front() {
-    if (elements > 0) {
-        uint32_t value = queue[out];
-        return value;
-    }
-
-    throw std::runtime_error("Queue is empty");
-
-    return 0;
-}
-
-bool CommandQueue::isEmpty() {
-    return elements == 0;
-}
-
-bool CommandQueue::isFull() {
-    return elements == 16;
-}
-
 std::ostream& operator<<(std::ostream &os, const GPU &gpu) {
     os << "GPUSTAT: " << gpu.getGPUStatusRegisterExplanation() << std::endl;
     os << "GPUSTAT (cont.): " << gpu.getGPUStatusRegisterExplanation2() << std::endl;
@@ -155,7 +85,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
     while (true) {
         switch (state) {
             case State::IDLE:
-                if (!queue.isEmpty()) {
+                if (!queue.is_empty()) {
                     gp0.clear();
                     gp0.push_back(queue.pop());
                     gp0_command = gp0[0] >> 24;
@@ -169,7 +99,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                 break;
 
             case State::WAITING_FOR_FIXED_GP0_PARAMS:
-                while (gp0.size() < gp0_needed_params && !queue.isEmpty()) {
+                while (gp0.size() < gp0_needed_params && !queue.is_empty()) {
                     gp0.push_back(queue.pop());
                 }
                 if (gp0.size() == gp0_needed_params) {
@@ -186,7 +116,7 @@ void GPU::catchUpToCPU(uint32_t cpuCycles) {
                 break;
 
             case State::WAITING_FOR_DYNAMIC_GP0_PARAMS:
-                while (!queue.isEmpty()) {
+                while (!queue.is_empty()) {
                     gp0.push_back(queue.pop());
                     if (gp0.back() == 0x5555'5555 || gp0.back() == 0x5000'5000) {
                         break;
@@ -318,10 +248,10 @@ void GPU::receiveGP0Data(uint32_t word) {
             break;
 
         default:
-            if (!queue.isFull()) {
+            if (!queue.is_full()) {
                 queue.push(word);
 
-                if (queue.isFull()) {
+                if (queue.is_full()) {
                     if ((gpuStatusRegister >> GPUSTAT_DMA_DIRECTION0 & 3) == 1) {
                         setGPUStatusRegisterBit(GPUSTAT_CMDWORD_RECEIVE_READY, 0);
                     }
@@ -1210,8 +1140,8 @@ void GPU::GP1DMADirection() {
             dataRequestBit = 0;
             break;
         case 1:
-            setGPUStatusRegisterBit(GPUSTAT_DATAREQUEST, (queue.isFull() ? 0 : 1));
-            dataRequestBit = queue.isFull() ? 0 : 1;
+            setGPUStatusRegisterBit(GPUSTAT_DATAREQUEST, (queue.is_full() ? 0 : 1));
+            dataRequestBit = queue.is_full() ? 0 : 1;
             break;
         case 2:
             dataRequestBit = (gpuStatusRegister >> GPUSTAT_DMA_RECEIVE_READY) & 1;

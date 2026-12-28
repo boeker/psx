@@ -1,5 +1,4 @@
-#ifndef UTIL_QUEUE_H
-#define UTIL_QUEUE_H
+#pragma once
 
 #include <cstdint>
 #include <format>
@@ -75,22 +74,20 @@ public:
 template <unsigned int N>
 using Queue = RingBuffer<uint8_t, N>;
 
-}
-
 template<typename T, unsigned int N>
 std::ostream& operator<<(std::ostream &os, const util::RingBuffer<T, N> &queue) {
     util::RingBuffer<T, N> copy = queue;
 
-    if (!copy.isEmpty()) {
+    if (!copy.is_empty()) {
         os << std::format("0x{:08X}", copy.pop());
     }
 
-    while (!copy.isEmpty()) {
+    while (!copy.is_empty()) {
         os << std::format(", 0x{:08X}", copy.pop());
     }
 
     return os;
 }
 
-#endif
+}
 
