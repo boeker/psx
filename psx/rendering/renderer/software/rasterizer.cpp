@@ -7,6 +7,7 @@
 
 #include "util/bit.h"
 #include "util/log.h"
+#include "texture.h"
 
 /*
  * Not implemented:
@@ -134,8 +135,8 @@ void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_
         c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
     };
 
-    create_and_apply_texture(*vram, palette, *drawing_config,
-                             [&]<typename TextureType>(TextureType&& texture) -> void {
+    TextureFactory::dispatch_texture(*vram, palette, *drawing_config,
+                                     [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
                                              drawing_config->semi_transparency_mode,
                                              raw_texture,
@@ -226,8 +227,8 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
         c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
     };
 
-    create_and_apply_texture(*vram, palette, *drawing_config,
-                             [&]<typename TextureType>(TextureType&& texture) -> void {
+    TextureFactory::dispatch_texture(*vram, palette, *drawing_config,
+                                     [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
                                              drawing_config->semi_transparency_mode,
                                              raw_texture,
@@ -390,19 +391,6 @@ uint16_t Rasterizer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 colo
     }
 
     return ((color.r >> 3) << 0) | ((color.g >> 3) << 5) | ((color.b >> 3) << 10);
-}
-
-template<typename Function>
-void Rasterizer::create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPUDrawingConfiguration& drawing_config, Function&& f) {
-    if (drawing_config.texpage_colors == 0) {
-        f(Texture<0>(vram, palette, drawing_config));
-    } else if (drawing_config.texpage_colors == 1) {
-        f(Texture<1>(vram, palette, drawing_config));
-    } else if (drawing_config.texpage_colors == 2) {
-        f(Texture<2>(vram, palette, drawing_config));
-    } else {
-        f(Texture<3>(vram, palette, drawing_config));
-    }
 }
 
 template<typename Function>
