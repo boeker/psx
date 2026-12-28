@@ -7,7 +7,7 @@
 #include "gpu_config.h"
 #include "vram.h"
 
-namespace PSX::Rendering::SoftwareRenderer {
+namespace PSX::Rendering::Renderer::Software {
 
 /*
  * GPU <-> Renderer (Emulation)

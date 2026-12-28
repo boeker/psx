@@ -4,11 +4,11 @@
 #include <atomic>
 #include <QWindow>
 
-#include "psx/rendering/opengl_common/render_target.h"
+#include "psx/rendering/opengl/render_target.h"
 
 class QOpenGLContext;
 
-class OpenGLWindow : public QWindow, public PSX::Rendering::OpenGLCommon::RenderTarget {
+class OpenGLWindow : public QWindow, public PSX::Rendering::OpenGL::RenderTarget {
     Q_OBJECT
 
 public:

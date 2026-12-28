@@ -7,7 +7,7 @@
 #include "mainwindow.h"
 #include "openglwindow.h"
 #include "psx/core.h"
-#include "psx/rendering/software_renderer/opengl_presenter.h"
+#include "psx/rendering/renderer/software/opengl_presenter.h"
 
 EmuThread::EmuThread(QObject *parent)
     : QThread(parent),

@@ -49,7 +49,7 @@ int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t b
 
 }
 
-namespace PSX::Rendering::SoftwareRenderer {
+namespace PSX::Rendering::Renderer::Software {
 
 Rasterizer::Rasterizer() {
     reset();

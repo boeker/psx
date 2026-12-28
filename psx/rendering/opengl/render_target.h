@@ -1,6 +1,6 @@
 #pragma once
 
-namespace PSX::Rendering::OpenGLCommon {
+namespace PSX::Rendering::OpenGL {
 
 class RenderTarget {
 public:

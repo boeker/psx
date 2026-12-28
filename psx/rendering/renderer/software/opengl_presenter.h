@@ -7,11 +7,11 @@
 #include "gpu_config.h"
 #include "vram.h"
 
-namespace PSX::Rendering::OpenGLCommon {
+namespace PSX::Rendering::OpenGL {
 class RenderTarget;
 }
 
-namespace PSX::Rendering::SoftwareRenderer {
+namespace PSX::Rendering::Renderer::Software {
 
 /*
  * OS <-> Renderer
@@ -22,8 +22,8 @@ private:
     VRAM* vram;
     const GPUDisplayConfiguration* display_config;
 
-    OpenGLCommon::RenderTarget *screen;
-    OpenGLCommon::RenderTarget *vramViewer;
+    OpenGL::RenderTarget *screen;
+    OpenGL::RenderTarget *vramViewer;
 
     unsigned int vramFramebuffer;
     unsigned int vramTexture;
@@ -37,7 +37,7 @@ private:
     int vramViewportWidth, vramViewportHeight;
 
 public:
-    OpenGLPresenter(OpenGLCommon::RenderTarget *screen, OpenGLCommon::RenderTarget *vramViewer);
+    OpenGLPresenter(OpenGL::RenderTarget *screen, OpenGL::RenderTarget *vramViewer);
     virtual ~OpenGLPresenter();
 
     void reset();
@@ -50,8 +50,8 @@ public:
         this->vram = vram;
     }
 
-    // Set the OpenGLCommon::RenderTarget object for rendering the whole VRAM to
-    void installVRAMViewer(OpenGLCommon::RenderTarget *vramViewer);
+    // Set the OpenGL::RenderTarget object for rendering the whole VRAM to
+    void installVRAMViewer(OpenGL::RenderTarget *vramViewer);
     // Initialize OpenGL textures etc. used
     void initialize();
     // Upload PSX display area/VRAM and swap buffers

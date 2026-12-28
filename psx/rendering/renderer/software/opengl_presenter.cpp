@@ -7,14 +7,14 @@
 #include <iostream>
 
 #include "util/log.h"
-#include "rendering/opengl_common/check_error.h"
-#include "rendering/opengl_common/render_target.h"
+#include "rendering/opengl/check_error.h"
+#include "rendering/opengl/render_target.h"
 
 using namespace util;
 
-namespace PSX::Rendering::SoftwareRenderer {
+namespace PSX::Rendering::Renderer::Software {
 
-OpenGLPresenter::OpenGLPresenter(OpenGLCommon::RenderTarget *screen, OpenGLCommon::RenderTarget *vramViewer)
+OpenGLPresenter::OpenGLPresenter(OpenGL::RenderTarget *screen, OpenGL::RenderTarget *vramViewer)
     : screen(screen), vramViewer(vramViewer) {
     reset();
 }
@@ -22,7 +22,7 @@ OpenGLPresenter::OpenGLPresenter(OpenGLCommon::RenderTarget *screen, OpenGLCommo
 OpenGLPresenter::~OpenGLPresenter() {
 }
 
-void OpenGLPresenter::installVRAMViewer(OpenGLCommon::RenderTarget *vramViewer) {
+void OpenGLPresenter::installVRAMViewer(OpenGL::RenderTarget *vramViewer) {
     this->vramViewer = vramViewer;
 }
 

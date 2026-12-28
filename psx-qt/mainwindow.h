@@ -9,8 +9,8 @@
 #include <QtWidgets/QPlainTextEdit>
 #include <QString>
 
-#include "psx/rendering/software_renderer/opengl_presenter.h"
-#include "psx/rendering/software_renderer/rasterizer.h"
+#include "psx/rendering/renderer/software/opengl_presenter.h"
+#include "psx/rendering/renderer/software/rasterizer.h"
 #include "psx/util/log.h"
 
 QT_BEGIN_NAMESPACE
@@ -34,8 +34,8 @@ class Core;
 // Global emulation variables
 extern bool running;
 extern PSX::Core *core;
-extern PSX::Rendering::SoftwareRenderer::OpenGLPresenter *presenter;
-extern PSX::Rendering::SoftwareRenderer::Rasterizer *rasterizer;
+extern PSX::Rendering::Renderer::Software::OpenGLPresenter *presenter;
+extern PSX::Rendering::Renderer::Software::Rasterizer *rasterizer;
 extern EmuThread *emuThread;
 
 class PlainTextEditLog : public QObject, public util::LogSink {

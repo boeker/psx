@@ -23,8 +23,8 @@ using namespace util;
 
 bool running = false;
 PSX::Core *core = nullptr;
-PSX::Rendering::SoftwareRenderer::OpenGLPresenter *presenter = nullptr;
-PSX::Rendering::SoftwareRenderer::Rasterizer *rasterizer = nullptr;
+PSX::Rendering::Renderer::Software::OpenGLPresenter *presenter = nullptr;
+PSX::Rendering::Renderer::Software::Rasterizer *rasterizer = nullptr;
 EmuThread *emuThread = nullptr;
 
 PlainTextEditLog::PlainTextEditLog(QPlainTextEdit *plainTextEdit)
@@ -102,9 +102,9 @@ MainWindow::MainWindow(const QString &biosPath, QWidget *parent)
     debuggerWindow = new DebuggerWindow(core);
 
     // Renderer
-    presenter = new PSX::Rendering::SoftwareRenderer::OpenGLPresenter(openGLWindow, vramViewerWindow->getOpenGLWindow());
+    presenter = new PSX::Rendering::Renderer::Software::OpenGLPresenter(openGLWindow, vramViewerWindow->getOpenGLWindow());
     core->install_presenter(presenter);
-    rasterizer = new PSX::Rendering::SoftwareRenderer::Rasterizer();
+    rasterizer = new PSX::Rendering::Renderer::Software::Rasterizer();
     core->install_rasterizer(rasterizer);
 
     // Emulation thread
