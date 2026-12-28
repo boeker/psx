@@ -5,8 +5,9 @@
 #include <sstream>
 
 #include "bus.h"
-#include "renderer/software/softwarerenderer.h"
 #include "exceptions/exceptions.h"
+#include "rendering/presenter.h"
+#include "rendering/rasterizer.h"
 #include "util/bit.h"
 #include "util/log.h"
 
@@ -93,7 +94,8 @@ std::ostream& operator<<(std::ostream &os, const GPU &gpu) {
 
 GPU::GPU(Bus *bus) {
     this->bus = bus;
-    this->renderer = nullptr;
+    this->presenter = nullptr;
+    this->rasterizer = nullptr;
 
     reset();
 }
@@ -123,20 +125,22 @@ void GPU::reset() {
 
     display_config.reset();
     drawing_config.reset();
-
-    //if (renderer) {
-    //    renderer->clear();
-    //    renderer->swapBuffers();
-    //}
 }
 
-void GPU::setRenderer(SoftwareRenderer *renderer) {
-    assert(renderer);
+void GPU::install_presenter(Rendering::Presenter* presenter) {
+    assert(presenter);
 
-    this->renderer = renderer;
-    this->renderer->install_vram(&vram);
-    this->renderer->install_display_config(&display_config);
-    this->renderer->install_drawing_config(&drawing_config);
+    this->presenter = presenter;
+    this->presenter->install_vram(&vram);
+    this->presenter->install_display_config(&display_config);
+}
+
+void GPU::install_rasterizer(Rendering::Rasterizer* rasterizer) {
+    assert(rasterizer);
+
+    this->rasterizer = rasterizer;
+    this->rasterizer->install_vram(&vram);
+    this->rasterizer->install_drawing_config(&drawing_config);
 }
 
 bool GPU::vBlankOccurred() {
@@ -269,7 +273,7 @@ void GPU::updateTimers(uint32_t cpuCycles) {
 
                     // Swap buffers
                     LOGL_GPU(LogLevel::TRACE, "VBlank");
-                    renderer->swapBuffers();
+                    presenter->vblank();
 
                     // Issue VBlank interrupt
                     bus->interrupts.notifyAboutVBLANK();
@@ -767,7 +771,7 @@ void GPU::GP0FillRectangleInVRAM() {
 
     LOGL_GPU(LogLevel::TRACE, "GP0 - FillRectangleInVRAM({}, {}, {}, {})", c, width, height);
 
-    renderer->fill_rectangle(v, c, width, height);
+    rasterizer->fill_rectangle(v, c, width, height);
 }
 
 void GPU::GP0Mystery() {
@@ -827,36 +831,36 @@ void GPU::GP0Polygon() {
         set_draw_mode_texpage_settings(texpage);
 
         if (shading) {
-            renderer->draw_shaded_textured_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
+            rasterizer->draw_shaded_textured_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
                                                     tc[0], tc[1], tc[2], palette,
                                                     raw_texture, semi_transparent);
             if (four_points) {
-                renderer->draw_shaded_textured_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
+                rasterizer->draw_shaded_textured_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
                                                         tc[1], tc[2], tc[3], palette,
                                                         raw_texture, semi_transparent);
             }
         } else {
-            renderer->draw_textured_triangle(v[0], v[1], v[2], c[0],
+            rasterizer->draw_textured_triangle(v[0], v[1], v[2], c[0],
                                              tc[0], tc[1], tc[2], palette,
                                              raw_texture, semi_transparent);
             if (four_points) {
-                renderer->draw_textured_triangle(v[1], v[2], v[3], c[0],
+                rasterizer->draw_textured_triangle(v[1], v[2], v[3], c[0],
                                                  tc[1], tc[2], tc[3], palette,
                                                  raw_texture, semi_transparent);
             }
         }
     } else if (shading) {
-        renderer->draw_shaded_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
+        rasterizer->draw_shaded_triangle(v[0], v[1], v[2], c[0], c[1], c[2],
                                        semi_transparent);
         if (four_points) {
-            renderer->draw_shaded_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
+            rasterizer->draw_shaded_triangle(v[1], v[2], v[3], c[1], c[2], c[3],
                                            semi_transparent);
         }
     } else {
-        renderer->draw_triangle(v[0], v[1], v[2], c[0],
+        rasterizer->draw_triangle(v[0], v[1], v[2], c[0],
                                 semi_transparent);
         if (four_points) {
-            renderer->draw_triangle(v[1], v[2], v[3], c[0],
+            rasterizer->draw_triangle(v[1], v[2], v[3], c[0],
                                     semi_transparent);
         }
     }
@@ -901,11 +905,11 @@ void GPU::GP0Line() {
 
     if (shading) {
         for (uint32_t i = 0; i + 1 < c.size(); ++i) {
-            renderer->draw_shaded_line(v[i], v[i+1], c[i], c[i+1], semi_transparent);
+            rasterizer->draw_shaded_line(v[i], v[i+1], c[i], c[i+1], semi_transparent);
         }
     } else {
         for (uint32_t i = 0; i + 1 < c.size(); ++i) {
-            renderer->draw_line(v[i], v[i+1], c[0], semi_transparent);
+            rasterizer->draw_line(v[i], v[i+1], c[0], semi_transparent);
         }
     }
 }
@@ -943,10 +947,10 @@ void GPU::GP0Rectangle() {
     if (texture) {
         uint32_t tc = gp0[2];
         uint16_t palette = tc >> 16;
-        renderer->draw_textured_rectangle(v, width, height, c, tc, palette,
+        rasterizer->draw_textured_rectangle(v, width, height, c, tc, palette,
                                           raw_texture, semi_transparent);
     } else {
-        renderer->draw_rectangle(v, width, height, c, semi_transparent);
+        rasterizer->draw_rectangle(v, width, height, c, semi_transparent);
     }
 }
 

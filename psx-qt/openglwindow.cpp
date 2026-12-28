@@ -24,25 +24,25 @@ QOpenGLContext* OpenGLWindow::getContext() {
     return globalContext;
 }
 
-int OpenGLWindow::getHeight() {
+int OpenGLWindow::get_height() {
     return devicePixelRatio() * height();
 }
 
-int OpenGLWindow::getWidth() {
+int OpenGLWindow::get_width() {
     return devicePixelRatio() * width();
 }
 
-void OpenGLWindow::swapBuffers() {
+void OpenGLWindow::swap_buffers() {
     globalContext->swapBuffers(this);
 }
 
-void OpenGLWindow::makeContextCurrent() {
+void OpenGLWindow::make_current() {
     if (globalContext) {
         globalContext->makeCurrent(this);
     }
 }
 
-bool OpenGLWindow::isVisible() {
+bool OpenGLWindow::is_visible() {
     return QWindow::isVisible();
 }
 

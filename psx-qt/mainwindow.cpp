@@ -17,12 +17,14 @@
 #include "psx/core.h"
 #include "psx/cd.h"
 #include "psx/gamepad.h"
-#include "psx/renderer/software/softwarerenderer.h"
 #include "psx/util/log.h"
+
+using namespace util;
 
 bool running = false;
 PSX::Core *core = nullptr;
-PSX::SoftwareRenderer *renderer = nullptr;
+PSX::Rendering::SoftwareRenderer::OpenGLPresenter *presenter = nullptr;
+PSX::Rendering::SoftwareRenderer::Rasterizer *rasterizer = nullptr;
 EmuThread *emuThread = nullptr;
 
 PlainTextEditLog::PlainTextEditLog(QPlainTextEdit *plainTextEdit)
@@ -100,8 +102,10 @@ MainWindow::MainWindow(const QString &biosPath, QWidget *parent)
     debuggerWindow = new DebuggerWindow(core);
 
     // Renderer
-    renderer = new PSX::SoftwareRenderer(openGLWindow, vramViewerWindow->getOpenGLWindow());
-    core->setRenderer(renderer);
+    presenter = new PSX::Rendering::SoftwareRenderer::OpenGLPresenter(openGLWindow, vramViewerWindow->getOpenGLWindow());
+    core->install_presenter(presenter);
+    rasterizer = new PSX::Rendering::SoftwareRenderer::Rasterizer();
+    core->install_rasterizer(rasterizer);
 
     // Emulation thread
     emuThread = new EmuThread(this);
@@ -129,7 +133,8 @@ MainWindow::~MainWindow() {
     delete vramViewerWindow;
 
     delete ui;
-    delete renderer;
+    delete presenter;
+    delete rasterizer;
     delete core;
 }
 

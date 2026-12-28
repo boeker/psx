@@ -1,4 +1,4 @@
-#include "gl.h"
+#include "check_error.h"
 
 #include <iostream>
 
@@ -23,3 +23,4 @@ GLenum glCheckError_(const char *file, int line) {
 
     return errorCode;
 }
+

@@ -7,7 +7,7 @@
 #include "mainwindow.h"
 #include "openglwindow.h"
 #include "psx/core.h"
-#include "psx/renderer/software/softwarerenderer.h"
+#include "psx/rendering/software_renderer/opengl_presenter.h"
 
 EmuThread::EmuThread(QObject *parent)
     : QThread(parent),
@@ -71,7 +71,7 @@ void EmuThread::run() {
 
 void EmuThread::initialize() {
     openGLWindow->createContext();
-    renderer->initialize();
+    presenter->initialize();
     initialized = true;
 }
 

@@ -4,11 +4,11 @@
 #include <atomic>
 #include <QWindow>
 
-#include "psx/renderer/screen.h"
+#include "psx/rendering/opengl_common/render_target.h"
 
 class QOpenGLContext;
 
-class OpenGLWindow : public QWindow, public PSX::Screen {
+class OpenGLWindow : public QWindow, public PSX::Rendering::OpenGLCommon::RenderTarget {
     Q_OBJECT
 
 public:
@@ -17,11 +17,11 @@ public:
 
     void createContext();
     QOpenGLContext* getContext();
-    int getHeight() override;
-    int getWidth() override;
-    void swapBuffers() override;
-    void makeContextCurrent() override;
-    bool isVisible() override;
+    int get_height() override;
+    int get_width() override;
+    void swap_buffers() override;
+    void make_current() override;
+    bool is_visible() override;
 
 signals:
     void closed();

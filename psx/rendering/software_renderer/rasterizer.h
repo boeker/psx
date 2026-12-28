@@ -1,74 +1,30 @@
-#ifndef PSX_RENDERER_SOFTWARERENDERER_H
-#define PSX_RENDERER_SOFTWARERENDERER_H
+#pragma once
 
 #include <cassert>
 #include <cstdint>
 #include <vector>
 
-#include "gpu.h"
+#include "gpu_config.h"
 #include "vram.h"
-#include "renderer/renderer.h"
 
-namespace PSX {
+namespace PSX::Rendering::SoftwareRenderer {
 
-class Screen;
-
-class SoftwareRenderer {
+/*
+ * GPU <-> Renderer (Emulation)
+ */
+class Rasterizer {
 private:
-    /*
-     * OS <-> Renderer
-     * (Uploading PSX display area/VRAM to OpenGL frambuffer etc.)
-     */
-
-    Screen *screen;
-    Screen *vramViewer;
-
-    unsigned int vramFramebuffer;
-    unsigned int vramTexture;
-
-    unsigned int screenFramebuffer;
-    unsigned int screenTexture;
-
-    int viewportX, viewportY;
-    int viewportWidth, viewportHeight;
-    int vramViewportX, vramViewportY;
-    int vramViewportWidth, vramViewportHeight;
-
-public:
-    SoftwareRenderer(Screen *screen, Screen *vramViewer);
-    virtual ~SoftwareRenderer();
-
-    // Set the Screen object for rendering the whole VRAM to
-    void installVRAMViewer(Screen *vramViewer);
-    // Initialize OpenGL textures etc. used
-    void initialize();
-    // Upload PSX display area/VRAM and swap buffers
-    void swapBuffers();
-
-private:
-    // Internal helper functions used in swapBuffers
-    void computeViewport();
-    void computeVRAMViewport();
-
-private:
-    /*
-     * GPU <-> Renderer (Emulation)
-     */
     VRAM* vram;
-    const GPU::DisplayConfiguration* display_config;
-    const GPU::DrawingConfiguration* drawing_config;
+    const GPUDrawingConfiguration* drawing_config;
 
 public:
+    Rasterizer();
+    virtual ~Rasterizer();
+
     // Resets internal emulation state (and nothing else)
     void reset();
 
-    // Give renderer access to current GPU settings
-    // Necessary to do before using the renderer
-    void install_display_config(const GPU::DisplayConfiguration* config) {
-        display_config = config;
-    }
-
-    void install_drawing_config(const GPU::DrawingConfiguration* config) {
+    void install_drawing_config(const GPUDrawingConfiguration* config) {
         drawing_config = config;
     }
 
@@ -124,7 +80,7 @@ private:
         uint8_t texture_window_offset_x;
         uint8_t texture_window_offset_y;
 
-        Texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config)
+        Texture(const VRAM &vram, uint16_t palette, const GPUDrawingConfiguration& drawing_config)
                 : vram(vram) {
             // Palette specifies position of texture color palette/color lookup table in VRAM
             // 15    Unused, should be zero
@@ -250,13 +206,11 @@ private:
 
     // Helpers to resolve function parameters to template parameters
     template<typename Function>
-    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config, Function&& f);
+    static void create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPUDrawingConfiguration& drawing_config, Function&& f);
     template<typename Function>
     static void dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function);
 
 };
 
 }
-
-#endif
 

@@ -3,7 +3,8 @@
 #include <format>
 #include <iostream>
 
-#include "renderer/software/softwarerenderer.h"
+#include "rendering/presenter.h"
+#include "rendering/rasterizer.h"
 
 namespace PSX {
 
@@ -11,8 +12,12 @@ Core::Core() {
     reset();
 }
 
-void Core::setRenderer(SoftwareRenderer *renderer) {
-    bus.gpu.setRenderer(renderer);
+void Core::install_presenter(PSX::Rendering::Presenter *presenter) {
+    bus.gpu.install_presenter(presenter);
+}
+
+void Core::install_rasterizer(PSX::Rendering::Rasterizer *rasterizer) {
+    bus.gpu.install_rasterizer(rasterizer);
 }
 
 void Core::reset() {

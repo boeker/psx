@@ -25,10 +25,10 @@ target_sources(psx PRIVATE
     mdec.cpp
     memory.cpp
     registers.cpp
-    renderer/software/gl.cpp
-    renderer/software/glad.cpp
-    renderer/software/softwarerenderer.cpp
-    renderer/software/shader.cpp
+    rendering/opengl_common/check_error.cpp
+    rendering/opengl_common/glad.cpp
+    rendering/software_renderer/opengl_presenter.cpp
+    rendering/software_renderer/rasterizer.cpp
     spu.cpp
     timers.cpp
     util/disassembler.cpp

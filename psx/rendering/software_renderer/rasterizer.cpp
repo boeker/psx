@@ -1,14 +1,12 @@
-#include "softwarerenderer.h"
+#include "rasterizer.h"
 
-#include <glad/glad.h>
 #include <cmath>
 #include <cstring>
 #include <format>
 #include <iostream>
 
-#include "renderer/screen.h"
+#include "util/bit.h"
 #include "util/log.h"
-#include "gl.h"
 
 /*
  * Not implemented:
@@ -51,169 +49,19 @@ int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t b
 
 }
 
-namespace PSX {
+namespace PSX::Rendering::SoftwareRenderer {
 
-SoftwareRenderer::SoftwareRenderer(Screen *screen, Screen *vramViewer)
-    : screen(screen), vramViewer(vramViewer) {
+Rasterizer::Rasterizer() {
     reset();
 }
 
-SoftwareRenderer::~SoftwareRenderer() {
+Rasterizer::~Rasterizer() {
 }
 
-void SoftwareRenderer::installVRAMViewer(Screen *vramViewer) {
-    this->vramViewer = vramViewer;
+void Rasterizer::reset() {
 }
 
-
-void SoftwareRenderer::initialize() {
-    glCheckError();
-
-    // store VRAM in a texture
-    glGenFramebuffers(1, &vramFramebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, vramFramebuffer);
-
-    glCheckError();
-
-    // texture attachment
-    glGenTextures(1, &vramTexture);
-    glBindTexture(GL_TEXTURE_2D, vramTexture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 1024, 512, 0, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, vramTexture, 0);
-
-    glCheckError();
-
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
-
-    // store screen in a separate texture
-    glGenFramebuffers(1, &screenFramebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, screenFramebuffer);
-
-    glCheckError();
-
-    // texture attachment
-    glGenTextures(1, &screenTexture);
-    glBindTexture(GL_TEXTURE_2D, screenTexture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 1024, 512, 0, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, screenTexture, 0);
-
-    glCheckError();
-
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
-
-    // bind default framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-    glCheckError();
-}
-
-void SoftwareRenderer::swapBuffers() {
-    // upload vram to texture
-    glBindTexture(GL_TEXTURE_2D, screenTexture);
-    if (display_config->display_area_24_bit_color_depth) {
-    //if (true) {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 682, 512, GL_RGB,  GL_UNSIGNED_BYTE, vram->get());
-    } else {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram->get());
-    }
-
-    // compute viewport coordinates from window size
-    computeViewport();
-
-    // screen window
-    screen->makeContextCurrent();
-
-    // set new viewport
-    glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-
-    // blit screen framebuffer to default framebuffer
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, screenFramebuffer);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    //glBlitFramebuffer(0, 0, 1024, 512,
-    glBlitFramebuffer(display_config->display_area_top_left_x, display_config->display_area_top_left_y, display_config->display_area_top_left_x + display_config->display_area_width, display_config->display_area_top_left_y + display_config->display_area_height,
-                      //viewportX, viewportY, viewportX + viewportWidth, viewportY + viewportHeight,
-                      viewportX, viewportY + viewportHeight, viewportX + viewportWidth, viewportY, // flip texture along y-axis
-                      GL_COLOR_BUFFER_BIT, GL_NEAREST);
-    glCheckError();
-
-    // swap buffers
-    screen->swapBuffers();
-
-    if (vramViewer && vramViewer->isVisible()) {
-        glBindTexture(GL_TEXTURE_2D, vramTexture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RGBA,  GL_UNSIGNED_SHORT_1_5_5_5_REV, vram->get());
-        glCheckError();
-
-        computeVRAMViewport();
-
-        // VRAM-viewer window
-        vramViewer->makeContextCurrent();
-
-        // set new viewport
-        glViewport(0, 0, 1024, 512);
-
-        // blit vram framebuffer to default framebuffer
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, vramFramebuffer);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        glBlitFramebuffer(0, 0, 1024, 512,
-                          //viewportX, viewportY, viewportX + viewportWidth, viewportY + viewportHeight,
-                          //0, 512, 1024, 0, // flip texture along y-axis
-                          vramViewportX, vramViewportY + vramViewportHeight, vramViewportX + vramViewportWidth, vramViewportY, // flip texture along y-axis
-                          GL_COLOR_BUFFER_BIT, GL_NEAREST);
-
-        glCheckError();
-
-        // swap buffers
-        vramViewer->swapBuffers();
-    }
-}
-
-void SoftwareRenderer::computeViewport() {
-    // compute where to place vram framebuffer on screen
-    int windowHeight = screen->getHeight();
-    int windowWidth = screen->getWidth();
-
-    int height = windowHeight;
-    int width = (windowHeight / 3) * 4;
-    if (width > windowWidth) {
-        height = (windowWidth / 4) * 3;
-        width = windowWidth;
-    }
-
-    viewportWidth = width;
-    viewportHeight = height;
-    viewportX = (windowWidth - width) / 2;
-    viewportY = (windowHeight - height) / 2;
-}
-
-void SoftwareRenderer::computeVRAMViewport() {
-    int windowHeight = vramViewer->getHeight();
-    int windowWidth = vramViewer->getWidth();
-
-    int height = windowHeight;
-    int width = windowHeight * 2;
-    if (width > windowWidth) {
-        height = windowWidth / 2;
-        width = windowWidth;
-    }
-
-    vramViewportWidth = width;
-    vramViewportHeight = height;
-    vramViewportX = (windowWidth - width) / 2;
-    vramViewportY = (windowHeight - height) / 2;
-}
-
-
-void SoftwareRenderer::reset() {
-}
-
-void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
+void Rasterizer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t height) {
     uint32_t x = v & 0x0000'FFFF;
     uint32_t y = (v >> 16) & 0x0000'FFFF;
     uint16_t col = ((c >> 3) << 0) | ((c >> 11) << 5) | ((c >> 19) << 10);
@@ -225,12 +73,12 @@ void SoftwareRenderer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, ui
     }
 }
 
-void SoftwareRenderer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
+void Rasterizer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                      bool semi_transparency) {
     draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
 }
 
-void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+void Rasterizer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                             uint32_t c1, uint32_t c2, uint32_t c3,
                                             bool semi_transparency) {
     ColoredPoint a = {
@@ -257,7 +105,7 @@ void SoftwareRenderer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v
     });
 }
 
-void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
+void Rasterizer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
                                               uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                               uint16_t palette,
                                               bool raw_texture, bool semi_transparency) {
@@ -265,7 +113,7 @@ void SoftwareRenderer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t
                                   palette, raw_texture, semi_transparency);
 }
 
-void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                                      uint32_t c1, uint32_t c2, uint32_t c3,
                                                      uint16_t tc1, uint16_t tc2, uint16_t tc3,
                                                      uint16_t palette,
@@ -300,18 +148,18 @@ void SoftwareRenderer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, u
     });
 }
 
-void SoftwareRenderer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
+void Rasterizer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
                                  bool semi_transparency) {
     draw_shaded_line(v1, v2, c, c, semi_transparency);
 }
 
-void SoftwareRenderer::draw_shaded_line(uint32_t v1, uint32_t v2,
+void Rasterizer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                         uint32_t c1, uint32_t c2,
                                         bool semi_transparency) {
     draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
 }
 
-void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
+void Rasterizer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
                                       bool semi_transparency) {
     int32_t x = vx(v);
     int32_t y = vy(v);
@@ -348,7 +196,7 @@ void SoftwareRenderer::draw_rectangle(uint32_t v, uint16_t width, uint16_t heigh
 
 }
 
-void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
+void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t height,
                                                uint32_t c, uint16_t tc,
                                                uint16_t palette,
                                                bool raw_texture, bool semi_transparency) {
@@ -393,8 +241,8 @@ void SoftwareRenderer::draw_textured_rectangle(uint32_t v, uint16_t width, uint1
     });
 }
 
-template<SoftwareRenderer::PixelDrawingConfiguration config, typename TriangleType>
-void SoftwareRenderer::draw_triangle(const TriangleType& t) {
+template<Rasterizer::PixelDrawingConfiguration config, typename TriangleType>
+void Rasterizer::draw_triangle(const TriangleType& t) {
     auto a = t.a;
     auto b = t.b;
     auto c = t.c;
@@ -425,8 +273,8 @@ void SoftwareRenderer::draw_triangle(const TriangleType& t) {
 
 }
 
-template<SoftwareRenderer::PixelDrawingConfiguration config>
-void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
@@ -434,8 +282,8 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, i
     draw_colored_pixel<config>(x, y, r, g, b);
 }
 
-template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
-void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
+void Rasterizer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
     uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
     uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
     uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
@@ -446,8 +294,8 @@ void SoftwareRenderer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureT
     draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, r, g, b);
 }
 
-template<SoftwareRenderer::PixelDrawingConfiguration config>
-void SoftwareRenderer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
 
     // Always perform semi-transparency (if enabled)
@@ -458,8 +306,8 @@ void SoftwareRenderer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8
     vram->write<config.check_mask, config.set_mask>(x, y, color);
 }
 
-template<SoftwareRenderer::PixelDrawingConfiguration config, typename TextureType>
-void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b) {
+template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
+void Rasterizer::draw_textured_pixel(int32_t x, int32_t y, const TextureType& texture, int32_t tx, int32_t ty, uint8_t r, uint8_t g, uint8_t b) {
     uint16_t texel = texture.get_texel(tx, ty);
     bool semi_transparent = texel & 0x8000;
 
@@ -480,7 +328,7 @@ void SoftwareRenderer::draw_textured_pixel(int32_t x, int32_t y, const TextureTy
 }
 
 template<uint8_t semi_transparency_mode>
-uint16_t SoftwareRenderer::apply_semi_transparency(uint16_t front, uint16_t back) {
+uint16_t Rasterizer::apply_semi_transparency(uint16_t front, uint16_t back) {
     uint8_t front_r = (front >> 0) & 0x1F;
     uint8_t front_g = (front >> 5) & 0x1F;
     uint8_t front_b = (front >> 10) & 0x1F;
@@ -513,7 +361,7 @@ uint16_t SoftwareRenderer::apply_semi_transparency(uint16_t front, uint16_t back
     return (r << 0) | (g << 5) | (b << 10);
 }
 
-SoftwareRenderer::Color24 SoftwareRenderer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
+Rasterizer::Color24 Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
     uint8_t texel_r = (texel >> 0) & 0x1F;
     uint8_t texel_g = (texel >> 5) & 0x1F;
     uint8_t texel_b = (texel >> 10) & 0x1F;
@@ -527,7 +375,7 @@ SoftwareRenderer::Color24 SoftwareRenderer::blend_texture(uint16_t texel, uint8_
 }
 
 template<bool dithering>
-uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color) {
+uint16_t Rasterizer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color) {
     if constexpr (dithering) {
         constexpr int32_t dithering_table[4][4] = {
             { -4, +0, -3, +1 },
@@ -545,7 +393,7 @@ uint16_t SoftwareRenderer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color2
 }
 
 template<typename Function>
-void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPU::DrawingConfiguration& drawing_config, Function&& f) {
+void Rasterizer::create_and_apply_texture(const VRAM &vram, uint16_t palette, const GPUDrawingConfiguration& drawing_config, Function&& f) {
     if (drawing_config.texpage_colors == 0) {
         f(Texture<0>(vram, palette, drawing_config));
     } else if (drawing_config.texpage_colors == 1) {
@@ -558,7 +406,7 @@ void SoftwareRenderer::create_and_apply_texture(const VRAM &vram, uint16_t palet
 }
 
 template<typename Function>
-void SoftwareRenderer::dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function) {
+void Rasterizer::dispatch_pixel_drawing_configuration(bool semi_transparency, uint8_t semi_transparency_mode, bool raw_texture, bool dithering, bool check_mask, bool set_mask, Function&& function) {
 
     auto dispatch_set_mask = [&]<bool t_semi_transparency, uint8_t t_semi_transparency_mode, bool t_raw_texture, bool t_dithering, bool t_check_mask>() {
         if (set_mask) {
