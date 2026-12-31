@@ -292,12 +292,20 @@ void Rasterizer::draw_line(const LineType& line) {
             right_y = v1_y;
         }
         double m = static_cast<double>(right_y - left_y)/static_cast<double>(right_x - left_x);
-        int32_t length = right_x - left_x + 1;
+        int32_t length = right_x - left_x; // >= 1 since abs(x diff.) > abs(y diff.) >= 0
 
-        double y = left_y;
-        for (int32_t x = left_x; x <= right_x; ++x) {
+        int32_t from_x = std::max(left_x, (int32_t)drawing_config->drawing_area_top_left_x);
+        int32_t to_x = std::min(right_x, (int32_t)drawing_config->drawing_area_bot_right_x);
+
+        double y = left_y + m * (from_x - left_x);
+        for (int32_t x = from_x; x <= to_x; ++x) {
             int32_t rounded_y = y + 0.5;
-            draw_line_pixel<config>(line, x, rounded_y, x - left_x, length);
+
+            if (rounded_y >= drawing_config->drawing_area_top_left_y
+                && rounded_y <= drawing_config->drawing_area_bot_right_y) {
+                draw_line_pixel<config>(line, x, rounded_y, x - left_x, length);
+            }
+
             y += m;
         }
 
@@ -316,12 +324,20 @@ void Rasterizer::draw_line(const LineType& line) {
             top_y = v2_y;
         }
         double m = static_cast<double>(bot_x - top_x)/static_cast<double>(bot_y - top_y);
-        int32_t length = bot_y - top_y + 1;
+        int32_t length = bot_y - top_y; // >= 1 since abs(y diff.) >= abs(x diff.) and not both 0
 
-        double x = top_x;
-        for (int32_t y = top_y; y <= bot_y; ++y) {
+        int32_t from_y = std::max(top_y, (int32_t)drawing_config->drawing_area_top_left_y);
+        int32_t to_y = std::min(bot_y, (int32_t)drawing_config->drawing_area_bot_right_y);
+
+        double x = top_x + m * (from_y - top_y);
+        for (int32_t y = from_y; y <= to_y; ++y) {
             int32_t rounded_x = x + 0.5;
-            draw_line_pixel<config>(line, rounded_x, y, y - top_y, length);
+
+            if (rounded_x >= drawing_config->drawing_area_top_left_x
+                && rounded_x <= drawing_config->drawing_area_bot_right_x) {
+                draw_line_pixel<config>(line, rounded_x, y, y - top_y, length);
+            }
+
             x += m;
         }
     }
@@ -329,16 +345,15 @@ void Rasterizer::draw_line(const LineType& line) {
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
-void Rasterizer::draw_line_pixel(const MonochromeLine& line, int32_t x, int32_t y, int32_t drawn, int32_t total) {
+void Rasterizer::draw_line_pixel(const MonochromeLine& line, int32_t x, int32_t y, int32_t cur_pixel, int32_t max_pixel) {
     draw_colored_pixel<config>(x, y, line.c.r, line.c.g, line.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
-void Rasterizer::draw_line_pixel(const ShadedLine& line, int32_t x, int32_t y, int32_t drawn, int32_t total) {
-    // TODO: Handle interpolation correctly (should go from c1 to c2)
-    uint32_t r = ((total - drawn) * line.c1.r + drawn * line.c2.r) / total;
-    uint32_t g = ((total - drawn) * line.c1.g + drawn * line.c2.g) / total;
-    uint32_t b = ((total - drawn) * line.c1.b + drawn * line.c2.b) / total;
+void Rasterizer::draw_line_pixel(const ShadedLine& line, int32_t x, int32_t y, int32_t cur_pixel, int32_t max_pixel) {
+    uint32_t r = ((max_pixel - cur_pixel) * line.c1.r + cur_pixel * line.c2.r) / max_pixel;
+    uint32_t g = ((max_pixel - cur_pixel) * line.c1.g + cur_pixel * line.c2.g) / max_pixel;
+    uint32_t b = ((max_pixel - cur_pixel) * line.c1.b + cur_pixel * line.c2.b) / max_pixel;
 
     draw_colored_pixel<config>(x, y, r, g, b);
 }
