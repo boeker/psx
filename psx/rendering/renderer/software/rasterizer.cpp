@@ -273,14 +273,12 @@ template<Rasterizer::PixelDrawingConfiguration config, typename RectangleType>
 void Rasterizer::draw_rectangle(const RectangleType& rectangle) {
     int32_t top_left_x = rectangle.v.x + drawing_config->drawing_offset_x;
     int32_t top_left_y = rectangle.v.y + drawing_config->drawing_offset_y;
-    uint16_t width = rectangle.w;
-    uint16_t height = rectangle.h;
 
     int32_t from_y = std::max(top_left_y, (int32_t)drawing_config->drawing_area_top_left_y);
-    int32_t to_y = std::min(top_left_y + height, (int32_t)drawing_config->drawing_area_bot_right_y + 1);
+    int32_t to_y = std::min(top_left_y + rectangle.h, (int32_t)drawing_config->drawing_area_bot_right_y + 1);
 
     int32_t from_x = std::max(top_left_x, (int32_t)drawing_config->drawing_area_top_left_x);
-    int32_t to_x = std::min(top_left_x + width, (int32_t)drawing_config->drawing_area_bot_right_x + 1);
+    int32_t to_x = std::min(top_left_x + rectangle.w, (int32_t)drawing_config->drawing_area_bot_right_x + 1);
     
     for (int32_t y = from_y; y < to_y; ++y) {
         for (int32_t x = from_x; x < to_x; ++x) {
