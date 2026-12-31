@@ -265,8 +265,82 @@ void Rasterizer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename LineType>
-void Rasterizer::draw_line(const LineType& l) {
-    // TODO
+void Rasterizer::draw_line(const LineType& line) {
+    int32_t v1_x = line.v1.x + drawing_config->drawing_offset_x;
+    int32_t v1_y = line.v1.y + drawing_config->drawing_offset_y;
+    int32_t v2_x = line.v2.x + drawing_config->drawing_offset_x;
+    int32_t v2_y = line.v2.y + drawing_config->drawing_offset_y;
+
+    // TODO: Also swap color
+    // TODO: Respect drawing area
+
+    if (v1_x == v2_x && v1_y == v2_y) { // Single pixel
+        draw_line_pixel<config>(line, v1_x, v2_x, 0, 1);
+
+    } else if (std::abs(v1_x - v2_x) > std::abs(v1_y - v2_y)) {
+        // Draw in x-direction to have slope <= 1
+        int32_t left_x, left_y, right_x, right_y;
+        if (v1_x < v2_x) {
+            left_x = v1_x;
+            left_y = v1_y;
+            right_x = v2_x;
+            right_y = v2_y;
+        } else {
+            left_x = v2_x;
+            left_y = v2_y;
+            right_x = v1_x;
+            right_y = v1_y;
+        }
+        double m = static_cast<double>(right_y - left_y)/static_cast<double>(right_x - left_x);
+        int32_t length = right_x - left_x + 1;
+
+        double y = left_y;
+        for (int32_t x = left_x; x <= right_x; ++x) {
+            int32_t rounded_y = y + 0.5;
+            draw_line_pixel<config>(line, x, rounded_y, x - left_x, length);
+            y += m;
+        }
+
+    } else {
+        // Draw in y-direction to have slope <= 1
+        int32_t top_x, top_y, bot_x, bot_y;
+        if (v1_y < v2_y) {
+            bot_x = v2_x;
+            bot_y = v2_y;
+            top_x = v1_x;
+            top_y = v1_y;
+        } else {
+            bot_x = v1_x;
+            bot_y = v1_y;
+            top_x = v2_x;
+            top_y = v2_y;
+        }
+        double m = static_cast<double>(bot_x - top_x)/static_cast<double>(bot_y - top_y);
+        int32_t length = bot_y - top_y + 1;
+
+        double x = top_x;
+        for (int32_t y = top_y; y <= bot_y; ++y) {
+            int32_t rounded_x = x + 0.5;
+            draw_line_pixel<config>(line, rounded_x, y, y - top_y, length);
+            x += m;
+        }
+    }
+
+}
+
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_line_pixel(const MonochromeLine& line, int32_t x, int32_t y, int32_t drawn, int32_t total) {
+    draw_colored_pixel<config>(x, y, line.c.r, line.c.g, line.c.b);
+}
+
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_line_pixel(const ShadedLine& line, int32_t x, int32_t y, int32_t drawn, int32_t total) {
+    // TODO: Handle interpolation correctly (should go from c1 to c2)
+    uint32_t r = ((total - drawn) * line.c1.r + drawn * line.c2.r) / total;
+    uint32_t g = ((total - drawn) * line.c1.g + drawn * line.c2.g) / total;
+    uint32_t b = ((total - drawn) * line.c1.b + drawn * line.c2.b) / total;
+
+    draw_colored_pixel<config>(x, y, r, g, b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename RectangleType>
