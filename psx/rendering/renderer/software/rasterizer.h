@@ -6,7 +6,7 @@
 
 #include "gpu_config.h"
 #include "vram.h"
-#include "triangle.h"
+#include "primitive.h"
 
 namespace PSX::Rendering::Renderer::Software {
 
@@ -77,15 +77,33 @@ private:
         bool set_mask;
     };
 
+    // Rectangle drawing
+
     // Triangle drawing
     template<PixelDrawingConfiguration config, typename TriangleType>
     void draw_triangle(const TriangleType& t);
     template<PixelDrawingConfiguration config>
+    void draw_triangle_pixel(const MonochromeTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    template<PixelDrawingConfiguration config>
     void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
     template<PixelDrawingConfiguration config, typename TextureType>
     void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    template<PixelDrawingConfiguration config, typename TextureType>
+    void draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
 
-    // Pixel drawing
+    // Line drawing
+    template<PixelDrawingConfiguration config, typename LineType>
+    void draw_line(const LineType& l);
+
+    // Rectangle drawing
+    template<PixelDrawingConfiguration config, typename RectangleType>
+    void draw_rectangle(const RectangleType& rectangle);
+    template<PixelDrawingConfiguration config>
+    void draw_rectangle_pixel(const MonochromeRectangle& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y);
+    template<PixelDrawingConfiguration config, typename TextureType>
+    void draw_rectangle_pixel(const TexturedRectangle<TextureType>& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y);
+
+    // Pixel drawing (used for triangles, lines, and rectangles)
     template<PixelDrawingConfiguration config>
     void draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b);
     template<PixelDrawingConfiguration config, typename TextureType>
@@ -94,9 +112,9 @@ private:
     // Helpers for semi-transparency and texture blending
     template<uint8_t semi_transparency_mode>
     uint16_t apply_semi_transparency(uint16_t front, uint16_t back);
-    Color24 blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b);
+    Color blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b);
     template<bool dithering>
-    uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color);
+    uint16_t convert_24bit_to_15bit(uint32_t x, uint32_t y, Color color);
 
     // Helpers to resolve function parameters to template parameters
     template<typename Function>

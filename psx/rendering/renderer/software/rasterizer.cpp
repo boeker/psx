@@ -23,22 +23,6 @@ using namespace util;
 
 namespace {
 
-int16_t vx(uint32_t v) {
-    return Bit::extendSign11To16(v & 0x000007FF);
-}
-
-int16_t vy(uint32_t v) {
-    return Bit::extendSign11To16((v >> 16) & 0x000007FF);
-}
-
-uint8_t tcx(uint16_t tc) {
-    return tc;
-}
-
-uint8_t tcy(uint16_t tc) {
-    return tc >> 8;
-}
-
 template<typename T>
 T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
     return alpha * a + beta * b + gamma * c + 0.5;
@@ -75,26 +59,7 @@ void Rasterizer::fill_rectangle(uint32_t v, uint32_t c, uint32_t width, uint32_t
 }
 
 void Rasterizer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                                     bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v3, c, c, c, semi_transparency);
-}
-
-void Rasterizer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                                            uint32_t c1, uint32_t c2, uint32_t c3,
-                                            bool semi_transparency) {
-    ColoredPoint a = {
-        vx(v1) + drawing_config->drawing_offset_x, vy(v1) + drawing_config->drawing_offset_y,
-        c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
-    };
-    ColoredPoint b = {
-        vx(v2) + drawing_config->drawing_offset_x, vy(v2) + drawing_config->drawing_offset_y,
-        c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
-    };
-    ColoredPoint c = {
-        vx(v3) + drawing_config->drawing_offset_x, vy(v3) + drawing_config->drawing_offset_y,
-        c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
-    };
-
+                               bool semi_transparency) {
     dispatch_pixel_drawing_configuration(semi_transparency,
                                          drawing_config->semi_transparency_mode,
                                          false, // No texture, so no raw texture
@@ -102,39 +67,33 @@ void Rasterizer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_triangle<config, ShadedTriangle>(ShadedTriangle(a, b, c));
+        draw_triangle<config, MonochromeTriangle>(
+            MonochromeTriangle(Vertex(v1), Vertex(v2), Vertex(v3), Color(c))
+        );
+    });
+}
+
+void Rasterizer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                      uint32_t c1, uint32_t c2, uint32_t c3,
+                                      bool semi_transparency) {
+    dispatch_pixel_drawing_configuration(semi_transparency,
+                                         drawing_config->semi_transparency_mode,
+                                         false, // No texture, so no raw texture
+                                         drawing_config->dithering,
+                                         drawing_config->check_mask,
+                                         drawing_config->set_mask,
+                                         [&]<PixelDrawingConfiguration config>() -> void {
+        draw_triangle<config, ShadedTriangle>(
+            ShadedTriangle(Vertex(v1), Vertex(v2), Vertex(v3),
+                           Color(c1), Color(c2), Color(c3))
+        );
     });
 }
 
 void Rasterizer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c,
-                                              uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                              uint16_t palette,
-                                              bool raw_texture, bool semi_transparency) {
-    draw_shaded_textured_triangle(v1, v2, v3, c, c, c, tc1, tc2, tc3,
-                                  palette, raw_texture, semi_transparency);
-}
-
-void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
-                                                     uint32_t c1, uint32_t c2, uint32_t c3,
-                                                     uint16_t tc1, uint16_t tc2, uint16_t tc3,
-                                                     uint16_t palette,
-                                                     bool raw_texture, bool semi_transparency) {
-    ColoredTexturedPoint p1 = {
-        vx(v1) + drawing_config->drawing_offset_x, vy(v1) + drawing_config->drawing_offset_y,
-        tcx(tc1), tcy(tc1),
-        c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF
-    };
-    ColoredTexturedPoint p2 = {
-        vx(v2) + drawing_config->drawing_offset_x, vy(v2) + drawing_config->drawing_offset_y,
-        tcx(tc2), tcy(tc2),
-        c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF
-    };
-    ColoredTexturedPoint p3 = {
-        vx(v3) + drawing_config->drawing_offset_x, vy(v3) + drawing_config->drawing_offset_y,
-        tcx(tc3), tcy(tc3),
-        c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF
-    };
-
+                                        uint16_t tc1, uint16_t tc2, uint16_t tc3,
+                                        uint16_t palette,
+                                        bool raw_texture, bool semi_transparency) {
     TextureFactory::dispatch_texture(*vram, palette, *drawing_config,
                                      [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
@@ -143,47 +102,69 @@ void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_
                                              drawing_config->dithering,
                                              drawing_config->check_mask,
                                              drawing_config->set_mask,
-[&]<PixelDrawingConfiguration config>() -> void {
-            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
+                                             [&]<PixelDrawingConfiguration config>() -> void {
+            draw_triangle<config, TexturedTriangle<TextureType>>(
+                TexturedTriangle<TextureType>(Vertex(v1), Vertex(v2), Vertex(v3),
+                                              Color(c),
+                                              TextureCoordinate(tc1), TextureCoordinate(tc2), TextureCoordinate(tc3),
+                                              texture)
+            );
         });
     });
 }
 
-void Rasterizer::draw_line(uint32_t v1, uint32_t v2, uint32_t c,
-                                 bool semi_transparency) {
-    draw_shaded_line(v1, v2, c, c, semi_transparency);
+void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
+                                               uint32_t c1, uint32_t c2, uint32_t c3,
+                                               uint16_t tc1, uint16_t tc2, uint16_t tc3,
+                                               uint16_t palette,
+                                               bool raw_texture, bool semi_transparency) {
+    TextureFactory::dispatch_texture(*vram, palette, *drawing_config,
+                                     [&]<typename TextureType>(TextureType&& texture) -> void {
+        dispatch_pixel_drawing_configuration(semi_transparency,
+                                             drawing_config->semi_transparency_mode,
+                                             raw_texture,
+                                             drawing_config->dithering,
+                                             drawing_config->check_mask,
+                                             drawing_config->set_mask,
+                                             [&]<PixelDrawingConfiguration config>() -> void {
+            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(
+                ShadedTexturedTriangle<TextureType>(Vertex(v1), Vertex(v2), Vertex(v3),
+                                                    Color(c1), Color(c2), Color(c3),
+                                                    TextureCoordinate(tc1), TextureCoordinate(tc2), TextureCoordinate(tc3),
+                                                    texture)
+            );
+        });
+    });
+}
+
+void Rasterizer::draw_line(uint32_t v1, uint32_t v2, uint32_t c, bool semi_transparency) {
+    dispatch_pixel_drawing_configuration(semi_transparency,
+                                         drawing_config->semi_transparency_mode,
+                                         false, // No texture, so no raw texture
+                                         drawing_config->dithering,
+                                         drawing_config->check_mask,
+                                         drawing_config->set_mask,
+                                         [&]<PixelDrawingConfiguration config>() -> void {
+        draw_line<config, MonochromeLine>(MonochromeLine(Vertex(v1), Vertex(v2), Color(c)));
+    });
 }
 
 void Rasterizer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                         uint32_t c1, uint32_t c2,
                                         bool semi_transparency) {
-    draw_shaded_triangle(v1, v2, v2, c1, c2, c2, semi_transparency);
+    dispatch_pixel_drawing_configuration(semi_transparency,
+                                         drawing_config->semi_transparency_mode,
+                                         false, // No texture, so no raw texture
+                                         drawing_config->dithering,
+                                         drawing_config->check_mask,
+                                         drawing_config->set_mask,
+                                         [&]<PixelDrawingConfiguration config>() -> void {
+        draw_line<config, ShadedLine>(ShadedLine(Vertex(v1), Vertex(v2), Color(c1), Color(c2)));
+    });
 }
 
 void Rasterizer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uint32_t c,
                                       bool semi_transparency) {
-    int32_t x = vx(v);
-    int32_t y = vy(v);
-    uint8_t r = c & 0xFF;
-    uint8_t g = (c >> 8) & 0xFF;
-    uint8_t b = (c >> 16) & 0xFF;
-    ColoredPoint p1 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y,
-        r, g, b
-    };
-    ColoredPoint p2 = {
-        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y,
-        r, g, b
-    };
-    ColoredPoint p3 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height,
-        r, g, b
-    };
-    ColoredPoint p4 = {
-        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y + height,
-        r, g, b
-    };
-
     dispatch_pixel_drawing_configuration(semi_transparency,
                                          drawing_config->semi_transparency_mode,
                                          false, // No texture, so no raw texture
@@ -191,8 +172,8 @@ void Rasterizer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uin
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_triangle<config, ShadedTriangle>(ShadedTriangle(p1, p2, p3));
-        draw_triangle<config, ShadedTriangle>(ShadedTriangle(p2, p3, p4));
+        draw_rectangle<config, MonochromeRectangle>(
+            MonochromeRectangle(Vertex(v), width, height, Color(c)));
     });
 
 }
@@ -201,32 +182,6 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
                                                uint32_t c, uint16_t tc,
                                                uint16_t palette,
                                                bool raw_texture, bool semi_transparency) {
-    int32_t x = vx(v);
-    int32_t y = vy(v);
-    uint8_t tx = tcx(tc);
-    uint8_t ty = tcy(tc);
-
-    ColoredTexturedPoint p1 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y,
-        tx, ty,
-        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
-    };
-    ColoredTexturedPoint p2 = {
-        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y,
-        tx + width, ty,
-        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
-    };
-    ColoredTexturedPoint p3 = {
-        x + drawing_config->drawing_offset_x, y + drawing_config->drawing_offset_y + height,
-        tx, ty + height,
-        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
-    };
-    ColoredTexturedPoint p4 = {
-        x + drawing_config->drawing_offset_x + width, y + drawing_config->drawing_offset_y + height,
-        tx + width, ty + height,
-        c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
-    };
-
     TextureFactory::dispatch_texture(*vram, palette, *drawing_config,
                                      [&]<typename TextureType>(TextureType&& texture) -> void {
         dispatch_pixel_drawing_configuration(semi_transparency,
@@ -236,17 +191,19 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
                                              drawing_config->check_mask,
                                              drawing_config->set_mask,
                                              [&]<PixelDrawingConfiguration config>() -> void {
-            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p1, p2, p3));
-            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(ShadedTexturedTriangle<TextureType>(texture, p2, p3, p4));
+            draw_rectangle<config, TexturedRectangle<TextureType>>(
+                TexturedRectangle<TextureType>(Vertex(v), width, height,
+                                               Color(c), TextureCoordinate(tc), texture));
         });
     });
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TriangleType>
 void Rasterizer::draw_triangle(const TriangleType& t) {
-    auto a = t.a;
-    auto b = t.b;
-    auto c = t.c;
+    Vertex a(t.v1.x + drawing_config->drawing_offset_x, t.v1.y + drawing_config->drawing_offset_y);
+    Vertex b(t.v2.x + drawing_config->drawing_offset_x, t.v2.y + drawing_config->drawing_offset_y);
+    Vertex c(t.v3.x + drawing_config->drawing_offset_x, t.v3.y + drawing_config->drawing_offset_y);
+    
     int32_t total_area = twice_signed_triangle_area(a.x, a.y, b.x, b.y, c.x, c.y);
     if (std::abs(total_area) <= 0) {
         return;
@@ -271,33 +228,84 @@ void Rasterizer::draw_triangle(const TriangleType& t) {
             draw_triangle_pixel<config>(t, x, y, alpha, beta, gamma);
         }
     }
+}
 
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_triangle_pixel(const MonochromeTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    draw_colored_pixel<config>(x, y, t.c.r, t.c.g, t.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
 void Rasterizer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
-    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
-    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
+    uint32_t r = interpolate(alpha, t.c1.r, beta, t.c2.r, gamma, t.c3.r);
+    uint32_t g = interpolate(alpha, t.c1.g, beta, t.c2.g, gamma, t.c3.g);
+    uint32_t b = interpolate(alpha, t.c1.b, beta, t.c2.b, gamma, t.c3.b);
 
     draw_colored_pixel<config>(x, y, r, g, b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
 void Rasterizer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    uint32_t r = interpolate(alpha, t.a.r, beta, t.b.r, gamma, t.c.r);
-    uint32_t g = interpolate(alpha, t.a.g, beta, t.b.g, gamma, t.c.g);
-    uint32_t b = interpolate(alpha, t.a.b, beta, t.b.b, gamma, t.c.b);
+    uint32_t r = interpolate(alpha, t.c1.r, beta, t.c2.r, gamma, t.c3.r);
+    uint32_t g = interpolate(alpha, t.c1.g, beta, t.c2.g, gamma, t.c3.g);
+    uint32_t b = interpolate(alpha, t.c1.b, beta, t.c2.b, gamma, t.c3.b);
 
-    int32_t tx = interpolate(alpha, t.a.tx, beta, t.b.tx, gamma, t.c.tx);
-    int32_t ty = interpolate(alpha, t.a.ty, beta, t.b.ty, gamma, t.c.ty);
+    int32_t tx = interpolate(alpha, t.tc1.x, beta, t.tc2.x, gamma, t.tc3.x);
+    int32_t ty = interpolate(alpha, t.tc1.y, beta, t.tc2.y, gamma, t.tc3.y);
 
     draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, r, g, b);
 }
 
+template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
+void Rasterizer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    int32_t tx = interpolate(alpha, t.tc1.x, beta, t.tc2.x, gamma, t.tc3.x);
+    int32_t ty = interpolate(alpha, t.tc1.y, beta, t.tc2.y, gamma, t.tc3.y);
+
+    draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, t.c.r, t.c.g, t.c.b);
+}
+
+template<Rasterizer::PixelDrawingConfiguration config, typename LineType>
+void Rasterizer::draw_line(const LineType& l) {
+    // TODO
+}
+
+template<Rasterizer::PixelDrawingConfiguration config, typename RectangleType>
+void Rasterizer::draw_rectangle(const RectangleType& rectangle) {
+    int32_t top_left_x = rectangle.v.x + drawing_config->drawing_offset_x;
+    int32_t top_left_y = rectangle.v.y + drawing_config->drawing_offset_y;
+    uint16_t width = rectangle.w;
+    uint16_t height = rectangle.h;
+
+    int32_t from_y = std::max(top_left_y, (int32_t)drawing_config->drawing_area_top_left_y);
+    int32_t to_y = std::min(top_left_y + height, (int32_t)drawing_config->drawing_area_bot_right_y + 1);
+
+    int32_t from_x = std::max(top_left_x, (int32_t)drawing_config->drawing_area_top_left_x);
+    int32_t to_x = std::min(top_left_x + width, (int32_t)drawing_config->drawing_area_bot_right_x + 1);
+    
+    for (int32_t y = from_y; y < to_y; ++y) {
+        for (int32_t x = from_x; x < to_x; ++x) {
+            draw_rectangle_pixel<config>(rectangle, x, y, top_left_x, top_left_y);
+        }
+    }
+}
+
+template<Rasterizer::PixelDrawingConfiguration config>
+void Rasterizer::draw_rectangle_pixel(const MonochromeRectangle& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y) {
+    draw_colored_pixel<config>(x, y, rectangle.c.r, rectangle.c.g, rectangle.c.b);
+}
+
+template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
+void Rasterizer::draw_rectangle_pixel(const TexturedRectangle<TextureType>& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y) {
+    int32_t tx = rectangle.tc.x + (x - top_left_x);
+    int32_t ty = rectangle.tc.y + (y - top_left_y);
+
+    draw_textured_pixel<config, TextureType>(x, y, rectangle.texture, tx, ty,
+                                             rectangle.c.r, rectangle.c.g, rectangle.c.b);
+}
+
 template<Rasterizer::PixelDrawingConfiguration config>
 void Rasterizer::draw_colored_pixel(int32_t x, int32_t y, uint8_t r, uint8_t g, uint8_t b) {
-    uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color24 {r, g, b});
+    uint16_t color = convert_24bit_to_15bit<config.dithering>(x, y, Color {r, g, b});
 
     // Always perform semi-transparency (if enabled)
     if constexpr (config.semi_transparency) {
@@ -362,13 +370,13 @@ uint16_t Rasterizer::apply_semi_transparency(uint16_t front, uint16_t back) {
     return (r << 0) | (g << 5) | (b << 10);
 }
 
-Color24 Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
+Color Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t b) {
     uint8_t texel_r = (texel >> 0) & 0x1F;
     uint8_t texel_g = (texel >> 5) & 0x1F;
     uint8_t texel_b = (texel >> 10) & 0x1F;
 
     // 8-bit color channels are blended as follows: (texel * color) / 128
-    return Color24 {
+    return Color {
         static_cast<uint8_t>(std::min(((texel_r << 3) * static_cast<uint32_t>(r)) / 0x80, 0xFFU)),
         static_cast<uint8_t>(std::min(((texel_g << 3) * static_cast<uint32_t>(g)) / 0x80, 0xFFU)),
         static_cast<uint8_t>(std::min(((texel_b << 3) * static_cast<uint32_t>(b)) / 0x80, 0xFFU))
@@ -376,7 +384,7 @@ Color24 Rasterizer::blend_texture(uint16_t texel, uint8_t r, uint8_t g, uint8_t 
 }
 
 template<bool dithering>
-uint16_t Rasterizer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color24 color) {
+uint16_t Rasterizer::convert_24bit_to_15bit(uint32_t x, uint32_t y, Color color) {
     if constexpr (dithering) {
         constexpr int32_t dithering_table[4][4] = {
             { -4, +0, -3, +1 },

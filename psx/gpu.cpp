@@ -812,8 +812,6 @@ void GPU::GP0Line() {
     // This termination code is already removed from gp0Parameters when
     // this method is called
 
-    drawing_config.dithering = true; // Lines are always dithered, TODO: Let renderer handle this
-
     bool shading = gp0_command & 0x10;
     bool poly_line = gp0_command & 0x08;
     bool semi_transparent = gp0_command & 0x02;
