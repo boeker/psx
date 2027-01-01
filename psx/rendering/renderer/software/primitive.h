@@ -124,17 +124,14 @@ struct ShadedLine {
  * Rectangles
  */
 struct MonochromeRectangle {
-    Vertex v; // upper-left coordinate
+    ColoredVertex v; // upper-left coordinate
     uint16_t w, h;
-    Color c;
 };
 
 template<typename TextureType>
 struct TexturedRectangle {
-    Vertex v;
+    ColoredTexturedVertex v;
     uint16_t w, h;
-    Color c;
-    TextureCoordinate tc;
     const TextureType& texture;
 };
 

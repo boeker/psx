@@ -145,7 +145,9 @@ void Rasterizer::draw_line(uint32_t v1, uint32_t v2, uint32_t c, bool semi_trans
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        MonochromeLine line { Vertex(v1), Vertex(v2), Color(c) };
+        MonochromeLine line {
+            Vertex(v1), Vertex(v2), Color(c)
+        };
         draw_line<config, MonochromeLine>(line);
     });
 }
@@ -160,7 +162,9 @@ void Rasterizer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        ShadedLine line { ColoredVertex(v1, c1), ColoredVertex(v2, c2) };
+        ShadedLine line {
+            ColoredVertex(v1, c1), ColoredVertex(v2, c2)
+        };
         draw_line<config, ShadedLine>(line);
     });
 }
@@ -174,8 +178,10 @@ void Rasterizer::draw_rectangle(uint32_t v, uint16_t width, uint16_t height, uin
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_rectangle<config, MonochromeRectangle>(
-            MonochromeRectangle(Vertex(v), width, height, Color(c)));
+        MonochromeRectangle rectangle {
+            ColoredVertex(v, c), width, height
+        };
+        draw_rectangle<config, MonochromeRectangle>(rectangle);
     });
 
 }
@@ -193,9 +199,10 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
                                              drawing_config->check_mask,
                                              drawing_config->set_mask,
                                              [&]<PixelDrawingConfiguration config>() -> void {
-            draw_rectangle<config, TexturedRectangle<TextureType>>(
-                TexturedRectangle<TextureType>(Vertex(v), width, height,
-                                               Color(c), TextureCoordinate(tc), texture));
+            TexturedRectangle<TextureType> rectangle {
+                ColoredTexturedVertex(v, c, tc), width, height, texture
+            };
+            draw_rectangle<config, TexturedRectangle<TextureType>>(rectangle);
         });
     });
 }
@@ -364,16 +371,16 @@ void Rasterizer::draw_rectangle(const RectangleType& rectangle) {
 
 template<Rasterizer::PixelDrawingConfiguration config>
 void Rasterizer::draw_rectangle_pixel(const MonochromeRectangle& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y) {
-    draw_colored_pixel<config>(x, y, rectangle.c.r, rectangle.c.g, rectangle.c.b);
+    draw_colored_pixel<config>(x, y, rectangle.v.c.r, rectangle.v.c.g, rectangle.v.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
 void Rasterizer::draw_rectangle_pixel(const TexturedRectangle<TextureType>& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y) {
-    int32_t tx = rectangle.tc.x + (x - top_left_x);
-    int32_t ty = rectangle.tc.y + (y - top_left_y);
+    int32_t tx = rectangle.v.tc.x + (x - top_left_x);
+    int32_t ty = rectangle.v.tc.y + (y - top_left_y);
 
     draw_textured_pixel<config, TextureType>(x, y, rectangle.texture, tx, ty,
-                                             rectangle.c.r, rectangle.c.g, rectangle.c.b);
+                                             rectangle.v.c.r, rectangle.v.c.g, rectangle.v.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
