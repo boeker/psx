@@ -81,15 +81,15 @@ private:
 
     // Triangle drawing
     template<PixelDrawingConfiguration config, typename TriangleType>
-    void draw_triangle(const TriangleType& t);
+    void draw_triangle(TriangleType& triangle);
     template<PixelDrawingConfiguration config>
-    void draw_triangle_pixel(const MonochromeTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    void draw_triangle_pixel(const MonochromeTriangle& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma);
     template<PixelDrawingConfiguration config>
-    void draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    void draw_triangle_pixel(const ShadedTriangle& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma);
     template<PixelDrawingConfiguration config, typename TextureType>
-    void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    void draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma);
     template<PixelDrawingConfiguration config, typename TextureType>
-    void draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma);
+    void draw_triangle_pixel(const TexturedTriangle<TextureType>& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma);
 
     // Line drawing
     template<PixelDrawingConfiguration config, typename LineType>

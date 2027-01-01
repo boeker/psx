@@ -39,12 +39,6 @@ struct Vertex {
     int16_t x;
     int16_t y;
     
-    // TODO: Remove this constructor?
-    Vertex(int32_t x, int32_t y)
-        : x(x),
-          y(y) {
-    }
-
     Vertex(uint32_t v)
         : x(util::Bit::extendSign11To16(v & 0x000007FF)),
           y(util::Bit::extendSign11To16((v >> 16) & 0x000007FF)) {
@@ -87,23 +81,19 @@ struct MonochromeTriangle {
 };
 
 struct ShadedTriangle {
-    Vertex v1, v2, v3;
-    Color c1, c2, c3;
+    ColoredVertex v1, v2, v3;
 };
 
 template<typename TextureType>
 struct TexturedTriangle {
-    Vertex v1, v2, v3;
+    TexturedVertex v1, v2, v3;
     Color c;
-    TextureCoordinate tc1, tc2, tc3;
     const TextureType& texture;
 };
 
 template<typename TextureType>
 struct ShadedTexturedTriangle {
-    Vertex v1, v2, v3;
-    Color c1, c2, c3;
-    TextureCoordinate tc1, tc2, tc3;
+    ColoredTexturedVertex v1, v2, v3;
     const TextureType& texture;
 };
 

@@ -67,9 +67,10 @@ void Rasterizer::draw_triangle(uint32_t v1, uint32_t v2, uint32_t v3, uint32_t c
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_triangle<config, MonochromeTriangle>(
-            MonochromeTriangle(Vertex(v1), Vertex(v2), Vertex(v3), Color(c))
-        );
+        MonochromeTriangle triangle {
+            Vertex(v1), Vertex(v2), Vertex(v3), Color(c)
+        };
+        draw_triangle<config, MonochromeTriangle>(triangle);
     });
 }
 
@@ -83,10 +84,10 @@ void Rasterizer::draw_shaded_triangle(uint32_t v1, uint32_t v2, uint32_t v3,
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_triangle<config, ShadedTriangle>(
-            ShadedTriangle(Vertex(v1), Vertex(v2), Vertex(v3),
-                           Color(c1), Color(c2), Color(c3))
-        );
+        ShadedTriangle triangle {
+            ColoredVertex(v1, c1), ColoredVertex(v2, c2), ColoredVertex(v3, c3)
+        };
+        draw_triangle<config, ShadedTriangle>(triangle);
     });
 }
 
@@ -103,12 +104,12 @@ void Rasterizer::draw_textured_triangle(uint32_t v1, uint32_t v2, uint32_t v3, u
                                              drawing_config->check_mask,
                                              drawing_config->set_mask,
                                              [&]<PixelDrawingConfiguration config>() -> void {
-            draw_triangle<config, TexturedTriangle<TextureType>>(
-                TexturedTriangle<TextureType>(Vertex(v1), Vertex(v2), Vertex(v3),
-                                              Color(c),
-                                              TextureCoordinate(tc1), TextureCoordinate(tc2), TextureCoordinate(tc3),
-                                              texture)
-            );
+            TexturedTriangle<TextureType> triangle {
+                TexturedVertex(v1, tc1), TexturedVertex(v2, tc2), TexturedVertex(v3, tc3),
+                Color(c),
+                texture
+            };
+            draw_triangle<config, TexturedTriangle<TextureType>>(triangle);
         });
     });
 }
@@ -127,12 +128,13 @@ void Rasterizer::draw_shaded_textured_triangle(uint32_t v1, uint32_t v2, uint32_
                                              drawing_config->check_mask,
                                              drawing_config->set_mask,
                                              [&]<PixelDrawingConfiguration config>() -> void {
-            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(
-                ShadedTexturedTriangle<TextureType>(Vertex(v1), Vertex(v2), Vertex(v3),
-                                                    Color(c1), Color(c2), Color(c3),
-                                                    TextureCoordinate(tc1), TextureCoordinate(tc2), TextureCoordinate(tc3),
-                                                    texture)
-            );
+            ShadedTexturedTriangle<TextureType> triangle {
+                ColoredTexturedVertex(v1, c1, tc1),
+                ColoredTexturedVertex(v2, c2, tc2),
+                ColoredTexturedVertex(v3, c3, tc3),
+                texture
+            };
+            draw_triangle<config, ShadedTexturedTriangle<TextureType>>(triangle);
         });
     });
 }
@@ -208,69 +210,76 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TriangleType>
-void Rasterizer::draw_triangle(const TriangleType& t) {
-    Vertex a(t.v1.x + drawing_config->drawing_offset_x, t.v1.y + drawing_config->drawing_offset_y);
-    Vertex b(t.v2.x + drawing_config->drawing_offset_x, t.v2.y + drawing_config->drawing_offset_y);
-    Vertex c(t.v3.x + drawing_config->drawing_offset_x, t.v3.y + drawing_config->drawing_offset_y);
+void Rasterizer::draw_triangle(TriangleType& triangle) {
+    auto& v1 = triangle.v1;
+    auto& v2 = triangle.v2;
+    auto& v3 = triangle.v3;
     
-    int32_t total_area = twice_signed_triangle_area(a.x, a.y, b.x, b.y, c.x, c.y);
+    v1.x += drawing_config->drawing_offset_x;
+    v2.x += drawing_config->drawing_offset_x;
+    v3.x += drawing_config->drawing_offset_x;
+    v1.y += drawing_config->drawing_offset_y;
+    v2.y += drawing_config->drawing_offset_y;
+    v3.y += drawing_config->drawing_offset_y;
+
+    int32_t total_area = twice_signed_triangle_area(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y);
     if (std::abs(total_area) <= 0) {
         return;
     }
 
     // Determine a bounding box
-    int32_t min_x = std::min(a.x, std::min(b.x, c.x));
-    int32_t min_y = std::min(a.y, std::min(b.y, c.y));
-    int32_t max_x = std::max(a.x, std::max(b.x, c.x));
-    int32_t max_y = std::max(a.y, std::max(b.y, c.y));
+    int32_t min_x = std::min(v1.x, std::min(v2.x, v3.x));
+    int32_t min_y = std::min(v1.y, std::min(v2.y, v3.y));
+    int32_t max_x = std::max(v1.x, std::max(v2.x, v3.x));
+    int32_t max_y = std::max(v1.y, std::max(v2.y, v3.y));
 
     for (int32_t x = std::max(min_x, (int32_t)drawing_config->drawing_area_top_left_x); x < std::min(max_x, (int)drawing_config->drawing_area_bot_right_x + 1); ++x) {
         for (int32_t y = std::max(min_y, (int32_t)drawing_config->drawing_area_top_left_y); y < std::min(max_y, (int32_t)drawing_config->drawing_area_bot_right_y + 1); ++y) {
-            double alpha = static_cast<double>(twice_signed_triangle_area(x, y, b.x, b.y, c.x, c.y)) / total_area;
-            double beta = static_cast<double>(twice_signed_triangle_area(x, y, c.x, c.y, a.x, a.y)) / total_area;
-            double gamma = static_cast<double>(twice_signed_triangle_area(x, y, a.x, a.y, b.x, b.y)) / total_area;
+            double alpha = static_cast<double>(twice_signed_triangle_area(x, y, v2.x, v2.y, v3.x, v3.y)) / total_area;
+            double beta = static_cast<double>(twice_signed_triangle_area(x, y, v3.x, v3.y, v1.x, v1.y)) / total_area;
+            double gamma = static_cast<double>(twice_signed_triangle_area(x, y, v1.x, v1.y, v2.x, v2.y)) / total_area;
 
             if (alpha < 0 || beta < 0 || gamma < 0) {
                 continue;
             }
 
-            draw_triangle_pixel<config>(t, x, y, alpha, beta, gamma);
+            draw_triangle_pixel<config>(triangle, x, y, alpha, beta, gamma);
         }
     }
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
-void Rasterizer::draw_triangle_pixel(const MonochromeTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    draw_colored_pixel<config>(x, y, t.c.r, t.c.g, t.c.b);
+void Rasterizer::draw_triangle_pixel(const MonochromeTriangle& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    draw_colored_pixel<config>(x, y, triangle.c.r, triangle.c.g, triangle.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
-void Rasterizer::draw_triangle_pixel(const ShadedTriangle& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    uint32_t r = interpolate(alpha, t.c1.r, beta, t.c2.r, gamma, t.c3.r);
-    uint32_t g = interpolate(alpha, t.c1.g, beta, t.c2.g, gamma, t.c3.g);
-    uint32_t b = interpolate(alpha, t.c1.b, beta, t.c2.b, gamma, t.c3.b);
+void Rasterizer::draw_triangle_pixel(const ShadedTriangle& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    uint32_t r = interpolate(alpha, triangle.v1.c.r, beta, triangle.v2.c.r, gamma, triangle.v3.c.r);
+    uint32_t g = interpolate(alpha, triangle.v1.c.g, beta, triangle.v2.c.g, gamma, triangle.v3.c.g);
+    uint32_t b = interpolate(alpha, triangle.v1.c.b, beta, triangle.v2.c.b, gamma, triangle.v3.c.b);
 
     draw_colored_pixel<config>(x, y, r, g, b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
-void Rasterizer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    uint32_t r = interpolate(alpha, t.c1.r, beta, t.c2.r, gamma, t.c3.r);
-    uint32_t g = interpolate(alpha, t.c1.g, beta, t.c2.g, gamma, t.c3.g);
-    uint32_t b = interpolate(alpha, t.c1.b, beta, t.c2.b, gamma, t.c3.b);
+void Rasterizer::draw_triangle_pixel(const ShadedTexturedTriangle<TextureType>& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    uint32_t r = interpolate(alpha, triangle.v1.c.r, beta, triangle.v2.c.r, gamma, triangle.v3.c.r);
+    uint32_t g = interpolate(alpha, triangle.v1.c.g, beta, triangle.v2.c.g, gamma, triangle.v3.c.g);
+    uint32_t b = interpolate(alpha, triangle.v1.c.b, beta, triangle.v2.c.b, gamma, triangle.v3.c.b);
 
-    int32_t tx = interpolate(alpha, t.tc1.x, beta, t.tc2.x, gamma, t.tc3.x);
-    int32_t ty = interpolate(alpha, t.tc1.y, beta, t.tc2.y, gamma, t.tc3.y);
+    int32_t tx = interpolate(alpha, triangle.v1.tc.x, beta, triangle.v2.tc.x, gamma, triangle.v3.tc.x);
+    int32_t ty = interpolate(alpha, triangle.v1.tc.y, beta, triangle.v2.tc.y, gamma, triangle.v3.tc.y);
 
-    draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, r, g, b);
+    draw_textured_pixel<config, TextureType>(x, y, triangle.texture, tx, ty, r, g, b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename TextureType>
-void Rasterizer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int32_t x, int32_t y, double alpha, double beta, double gamma) {
-    int32_t tx = interpolate(alpha, t.tc1.x, beta, t.tc2.x, gamma, t.tc3.x);
-    int32_t ty = interpolate(alpha, t.tc1.y, beta, t.tc2.y, gamma, t.tc3.y);
+void Rasterizer::draw_triangle_pixel(const TexturedTriangle<TextureType>& triangle, int32_t x, int32_t y, double alpha, double beta, double gamma) {
+    int32_t tx = interpolate(alpha, triangle.v1.tc.x, beta, triangle.v2.tc.x, gamma, triangle.v3.tc.x);
+    int32_t ty = interpolate(alpha, triangle.v1.tc.y, beta, triangle.v2.tc.y, gamma, triangle.v3.tc.y);
 
-    draw_textured_pixel<config, TextureType>(x, y, t.texture, tx, ty, t.c.r, t.c.g, t.c.b);
+    draw_textured_pixel<config, TextureType>(x, y, triangle.texture, tx, ty, triangle.c.r, triangle.c.g, triangle.c.b);
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename LineType>
