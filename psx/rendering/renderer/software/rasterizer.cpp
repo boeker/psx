@@ -21,19 +21,6 @@
 
 using namespace util;
 
-namespace {
-
-template<typename T>
-T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
-    return alpha * a + beta * b + gamma * c + 0.5;
-}
-
-int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
-    return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
-}
-
-}
-
 namespace PSX::Rendering::Renderer::Software {
 
 Rasterizer::Rasterizer() {
@@ -209,6 +196,14 @@ void Rasterizer::draw_textured_rectangle(uint32_t v, uint16_t width, uint16_t he
     });
 }
 
+namespace {
+
+int32_t twice_signed_triangle_area(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx, int32_t cy) {
+    return (by - ay) * (bx + ax) + (cy - by) * (cx + bx) + (ay - cy) * (ax + cx);
+}
+
+}
+
 template<Rasterizer::PixelDrawingConfiguration config, typename TriangleType>
 void Rasterizer::draw_triangle(TriangleType& triangle) {
     auto& v1 = triangle.v1;
@@ -251,6 +246,15 @@ void Rasterizer::draw_triangle(TriangleType& triangle) {
             draw_triangle_pixel<config>(triangle, x, y, alpha, beta, gamma);
         }
     }
+}
+
+namespace {
+
+template<typename T>
+T interpolate(double alpha, T a, double beta, T b, double gamma, T c) {
+    return alpha * a + beta * b + gamma * c + 0.5;
+}
+
 }
 
 template<Rasterizer::PixelDrawingConfiguration config>
