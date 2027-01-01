@@ -101,7 +101,7 @@ private:
 
     // Rectangle drawing
     template<PixelDrawingConfiguration config, typename RectangleType>
-    void draw_rectangle(const RectangleType& rectangle);
+    void draw_rectangle(RectangleType& rectangle);
     template<PixelDrawingConfiguration config>
     void draw_rectangle_pixel(const MonochromeRectangle& rectangle, int32_t x, int32_t y, int32_t top_left_x, int32_t top_left_y);
     template<PixelDrawingConfiguration config, typename TextureType>

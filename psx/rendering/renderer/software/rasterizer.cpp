@@ -228,13 +228,18 @@ void Rasterizer::draw_triangle(TriangleType& triangle) {
     }
 
     // Determine a bounding box
-    int32_t min_x = std::min(v1.x, std::min(v2.x, v3.x));
-    int32_t min_y = std::min(v1.y, std::min(v2.y, v3.y));
-    int32_t max_x = std::max(v1.x, std::max(v2.x, v3.x));
-    int32_t max_y = std::max(v1.y, std::max(v2.y, v3.y));
+    int16_t min_x = std::min(v1.x, std::min(v2.x, v3.x));
+    int16_t min_y = std::min(v1.y, std::min(v2.y, v3.y));
+    int16_t max_x = std::max(v1.x, std::max(v2.x, v3.x));
+    int16_t max_y = std::max(v1.y, std::max(v2.y, v3.y));
 
-    for (int32_t x = std::max(min_x, (int32_t)drawing_config->drawing_area_top_left_x); x < std::min(max_x, (int)drawing_config->drawing_area_bot_right_x + 1); ++x) {
-        for (int32_t y = std::max(min_y, (int32_t)drawing_config->drawing_area_top_left_y); y < std::min(max_y, (int32_t)drawing_config->drawing_area_bot_right_y + 1); ++y) {
+    int16_t from_y = std::max(min_y, (int16_t)drawing_config->drawing_area_top_left_y);
+    int16_t to_y = std::min(max_y, (int16_t)(drawing_config->drawing_area_bot_right_y + 1));
+    int16_t from_x = std::max(min_x, (int16_t)drawing_config->drawing_area_top_left_x);
+    int16_t to_x = std::min(max_x, (int16_t)(drawing_config->drawing_area_bot_right_x + 1));
+
+    for (int16_t y = from_y; y < to_y; ++y) {
+        for (int16_t x = from_x; x < to_x; ++x) {
             double alpha = static_cast<double>(twice_signed_triangle_area(x, y, v2.x, v2.y, v3.x, v3.y)) / total_area;
             double beta = static_cast<double>(twice_signed_triangle_area(x, y, v3.x, v3.y, v1.x, v1.y)) / total_area;
             double gamma = static_cast<double>(twice_signed_triangle_area(x, y, v1.x, v1.y, v2.x, v2.y)) / total_area;
@@ -361,19 +366,22 @@ void Rasterizer::draw_line_pixel(const ShadedLine& line, int32_t x, int32_t y, i
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename RectangleType>
-void Rasterizer::draw_rectangle(const RectangleType& rectangle) {
-    int32_t top_left_x = rectangle.v.x + drawing_config->drawing_offset_x;
-    int32_t top_left_y = rectangle.v.y + drawing_config->drawing_offset_y;
+void Rasterizer::draw_rectangle(RectangleType& rectangle) {
+    auto& v = rectangle.v;
+    auto width = rectangle.w;
+    auto height = rectangle.h;
 
-    int32_t from_y = std::max(top_left_y, (int32_t)drawing_config->drawing_area_top_left_y);
-    int32_t to_y = std::min(top_left_y + rectangle.h, (int32_t)drawing_config->drawing_area_bot_right_y + 1);
+    v.x += drawing_config->drawing_offset_x;
+    v.y += drawing_config->drawing_offset_y;
 
-    int32_t from_x = std::max(top_left_x, (int32_t)drawing_config->drawing_area_top_left_x);
-    int32_t to_x = std::min(top_left_x + rectangle.w, (int32_t)drawing_config->drawing_area_bot_right_x + 1);
+    int16_t from_y = std::max(v.y, (int16_t)drawing_config->drawing_area_top_left_y);
+    int16_t to_y = std::min(v.y + height, (int16_t)drawing_config->drawing_area_bot_right_y + 1);
+    int16_t from_x = std::max(v.x, (int16_t)drawing_config->drawing_area_top_left_x);
+    int16_t to_x = std::min(v.x + width, (int16_t)drawing_config->drawing_area_bot_right_x + 1);
     
-    for (int32_t y = from_y; y < to_y; ++y) {
-        for (int32_t x = from_x; x < to_x; ++x) {
-            draw_rectangle_pixel<config>(rectangle, x, y, top_left_x, top_left_y);
+    for (int16_t y = from_y; y < to_y; ++y) {
+        for (int16_t x = from_x; x < to_x; ++x) {
+            draw_rectangle_pixel<config>(rectangle, x, y, v.x, v.y);
         }
     }
 }
