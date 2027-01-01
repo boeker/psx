@@ -93,7 +93,7 @@ private:
 
     // Line drawing
     template<PixelDrawingConfiguration config, typename LineType>
-    void draw_line(const LineType& l);
+    void draw_line(LineType& l);
     template<PixelDrawingConfiguration config>
     void draw_line_pixel(const MonochromeLine& line, int32_t x, int32_t y, int32_t drawn, int32_t total);
     template<PixelDrawingConfiguration config>

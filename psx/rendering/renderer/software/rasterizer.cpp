@@ -145,7 +145,8 @@ void Rasterizer::draw_line(uint32_t v1, uint32_t v2, uint32_t c, bool semi_trans
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_line<config, MonochromeLine>(MonochromeLine(Vertex(v1), Vertex(v2), Color(c)));
+        MonochromeLine line { Vertex(v1), Vertex(v2), Color(c) };
+        draw_line<config, MonochromeLine>(line);
     });
 }
 
@@ -159,7 +160,8 @@ void Rasterizer::draw_shaded_line(uint32_t v1, uint32_t v2,
                                          drawing_config->check_mask,
                                          drawing_config->set_mask,
                                          [&]<PixelDrawingConfiguration config>() -> void {
-        draw_line<config, ShadedLine>(ShadedLine(Vertex(v1), Vertex(v2), Color(c1), Color(c2)));
+        ShadedLine line { ColoredVertex(v1, c1), ColoredVertex(v2, c2) };
+        draw_line<config, ShadedLine>(line);
     });
 }
 
@@ -265,45 +267,37 @@ void Rasterizer::draw_triangle_pixel(const TexturedTriangle<TextureType>& t, int
 }
 
 template<Rasterizer::PixelDrawingConfiguration config, typename LineType>
-void Rasterizer::draw_line(const LineType& line) {
-    int32_t v1_x = line.v1.x + drawing_config->drawing_offset_x;
-    int32_t v1_y = line.v1.y + drawing_config->drawing_offset_y;
-    int32_t v2_x = line.v2.x + drawing_config->drawing_offset_x;
-    int32_t v2_y = line.v2.y + drawing_config->drawing_offset_y;
+void Rasterizer::draw_line(LineType& line) {
+    auto& v1 = line.v1;
+    auto& v2 = line.v2;
 
-    // TODO: Also swap color
-    // TODO: Respect drawing area
+    v1.x += drawing_config->drawing_offset_x;
+    v2.x += drawing_config->drawing_offset_x;
+    v1.y += drawing_config->drawing_offset_y;
+    v2.y += drawing_config->drawing_offset_y;
 
-    if (v1_x == v2_x && v1_y == v2_y) { // Single pixel
-        draw_line_pixel<config>(line, v1_x, v2_x, 0, 1);
+    if (v1.x == v2.x && v1.y == v2.y) { // Single pixel
+        draw_line_pixel<config>(line, v1.x, v2.x, 0, 1);
 
-    } else if (std::abs(v1_x - v2_x) > std::abs(v1_y - v2_y)) {
+    } else if (std::abs(v1.x - v2.x) > std::abs(v1.y - v2.y)) {
         // Draw in x-direction to have slope <= 1
-        int32_t left_x, left_y, right_x, right_y;
-        if (v1_x < v2_x) {
-            left_x = v1_x;
-            left_y = v1_y;
-            right_x = v2_x;
-            right_y = v2_y;
-        } else {
-            left_x = v2_x;
-            left_y = v2_y;
-            right_x = v1_x;
-            right_y = v1_y;
+        if (v1.x > v2.x) {
+            std::swap(v1, v2);
         }
-        double m = static_cast<double>(right_y - left_y)/static_cast<double>(right_x - left_x);
-        int32_t length = right_x - left_x; // >= 1 since abs(x diff.) > abs(y diff.) >= 0
+        // Now, v1 is left and v2 is right
+        int16_t length = v2.x - v1.x; // >= 1 since abs(x diff.) > abs(y diff.) >= 0
 
-        int32_t from_x = std::max(left_x, (int32_t)drawing_config->drawing_area_top_left_x);
-        int32_t to_x = std::min(right_x, (int32_t)drawing_config->drawing_area_bot_right_x);
+        int16_t from_x = std::max(v1.x, (int16_t)drawing_config->drawing_area_top_left_x);
+        int16_t to_x = std::min(v2.x, (int16_t)drawing_config->drawing_area_bot_right_x);
 
-        double y = left_y + m * (from_x - left_x);
-        for (int32_t x = from_x; x <= to_x; ++x) {
-            int32_t rounded_y = y + 0.5;
+        double m = static_cast<double>(v2.y - v1.y) / static_cast<double>(v2.x - v1.x);
+        double y = v1.y + m * (from_x - v1.x);
+        for (int16_t x = from_x; x <= to_x; ++x) {
+            int16_t rounded_y = y + 0.5;
 
             if (rounded_y >= drawing_config->drawing_area_top_left_y
                 && rounded_y <= drawing_config->drawing_area_bot_right_y) {
-                draw_line_pixel<config>(line, x, rounded_y, x - left_x, length);
+                draw_line_pixel<config>(line, x, rounded_y, x - v1.x, length);
             }
 
             y += m;
@@ -311,31 +305,23 @@ void Rasterizer::draw_line(const LineType& line) {
 
     } else {
         // Draw in y-direction to have slope <= 1
-        int32_t top_x, top_y, bot_x, bot_y;
-        if (v1_y < v2_y) {
-            bot_x = v2_x;
-            bot_y = v2_y;
-            top_x = v1_x;
-            top_y = v1_y;
-        } else {
-            bot_x = v1_x;
-            bot_y = v1_y;
-            top_x = v2_x;
-            top_y = v2_y;
+        if (line.v1.y > line.v2.y) {
+            std::swap(line.v1, line.v2);
         }
-        double m = static_cast<double>(bot_x - top_x)/static_cast<double>(bot_y - top_y);
-        int32_t length = bot_y - top_y; // >= 1 since abs(y diff.) >= abs(x diff.) and not both 0
+        // Now, v1 is at the top (lower value) and v2 is at the bottom (higher value)
+        int16_t length = v2.y - v1.y; // >= 1 since abs(y diff.) >= abs(x diff.) and not both 0
 
-        int32_t from_y = std::max(top_y, (int32_t)drawing_config->drawing_area_top_left_y);
-        int32_t to_y = std::min(bot_y, (int32_t)drawing_config->drawing_area_bot_right_y);
+        int16_t from_y = std::max(v1.y, (int16_t)drawing_config->drawing_area_top_left_y);
+        int16_t to_y = std::min(v2.y, (int16_t)drawing_config->drawing_area_bot_right_y);
 
-        double x = top_x + m * (from_y - top_y);
-        for (int32_t y = from_y; y <= to_y; ++y) {
-            int32_t rounded_x = x + 0.5;
+        double m = static_cast<double>(v2.x - v1.x) / static_cast<double>(v2.y - v1.y);
+        double x = v1.x + m * (from_y - v1.y);
+        for (int16_t y = from_y; y <= to_y; ++y) {
+            int16_t rounded_x = x + 0.5;
 
             if (rounded_x >= drawing_config->drawing_area_top_left_x
                 && rounded_x <= drawing_config->drawing_area_bot_right_x) {
-                draw_line_pixel<config>(line, rounded_x, y, y - top_y, length);
+                draw_line_pixel<config>(line, rounded_x, y, y - v1.y, length);
             }
 
             x += m;
@@ -351,9 +337,9 @@ void Rasterizer::draw_line_pixel(const MonochromeLine& line, int32_t x, int32_t 
 
 template<Rasterizer::PixelDrawingConfiguration config>
 void Rasterizer::draw_line_pixel(const ShadedLine& line, int32_t x, int32_t y, int32_t cur_pixel, int32_t max_pixel) {
-    uint32_t r = ((max_pixel - cur_pixel) * line.c1.r + cur_pixel * line.c2.r) / max_pixel;
-    uint32_t g = ((max_pixel - cur_pixel) * line.c1.g + cur_pixel * line.c2.g) / max_pixel;
-    uint32_t b = ((max_pixel - cur_pixel) * line.c1.b + cur_pixel * line.c2.b) / max_pixel;
+    uint32_t r = ((max_pixel - cur_pixel) * line.v1.c.r + cur_pixel * line.v2.c.r) / max_pixel;
+    uint32_t g = ((max_pixel - cur_pixel) * line.v1.c.g + cur_pixel * line.v2.c.g) / max_pixel;
+    uint32_t b = ((max_pixel - cur_pixel) * line.v1.c.b + cur_pixel * line.v2.c.b) / max_pixel;
 
     draw_colored_pixel<config>(x, y, r, g, b);
 }

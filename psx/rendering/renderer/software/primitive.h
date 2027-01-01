@@ -25,10 +25,21 @@ struct Color {
     }
 };
 
+struct TextureCoordinate {
+    uint8_t x;
+    uint8_t y;
+
+    TextureCoordinate(uint16_t tc)
+        : x(tc),
+          y(tc >> 8) {
+    }
+};
+
 struct Vertex {
     int16_t x;
     int16_t y;
     
+    // TODO: Remove this constructor?
     Vertex(int32_t x, int32_t y)
         : x(x),
           y(y) {
@@ -40,13 +51,29 @@ struct Vertex {
     }
 };
 
-struct TextureCoordinate {
-    uint8_t x;
-    uint8_t y;
-    
-    TextureCoordinate(uint16_t tc)
-        : x(tc),
-          y(tc >> 8) {
+struct ColoredVertex : public Vertex {
+    Color c;
+    ColoredVertex(uint32_t vertex, uint32_t color)
+        : Vertex(vertex),
+          c(color) {
+    }
+};
+
+struct TexturedVertex : public Vertex {
+    TextureCoordinate tc;
+    TexturedVertex(uint32_t vertex, uint32_t texture_coordinate)
+        : Vertex(vertex),
+          tc(texture_coordinate) {
+    }
+};
+
+struct ColoredTexturedVertex : public Vertex {
+    Color c;
+    TextureCoordinate tc;
+    ColoredTexturedVertex(uint32_t vertex, uint32_t color, uint32_t texture_coordinate)
+        : Vertex(vertex),
+          c(color),
+          tc(texture_coordinate) {
     }
 };
 
@@ -90,8 +117,7 @@ struct MonochromeLine {
 };
 
 struct ShadedLine {
-    Vertex v1, v2;
-    Color c1, c2;
+    ColoredVertex v1, v2;
 };
 
 /*
